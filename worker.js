@@ -10,6 +10,8 @@ const SITE_KEY = "https://cache.local/site-v1";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 const APPS_TTL = 300;
 const SITE_TTL = 60;
+/* true = /slug berupa halaman HTML mandiri (tanpa popup). false = kembali ke perilaku lama (beranda + popup). */
+const STANDALONE_PAGES = true;
 
 /* Slug yang tidak boleh dipakai aplikasi (bentrok dengan endpoint/berkas sistem).
    Harus sama dengan RES di admin.html dan index.html. */
@@ -136,12 +138,44 @@ async function home(request, env, ctx) {
     .transform(res));
 }
 
-/* Halaman /slug: tampilan sama dengan beranda (katalog di belakang), popup aplikasi sudah terisi di HTML dan dibuka oleh JavaScript. */
-async function appPage(request, env, apps, a) {
-  const res = await homeAsset(request, env);
+/* ---------- SEO otomatis per aplikasi ----------
+   Judul dan deskripsi dibuat dari data tiap aplikasi (nama, versi, ukuran, Android, kalimat pembuka deskripsi),
+   jadi setiap halaman berbeda. Kalau admin mengisi seoTitle / seoDesc, isian admin yang dipakai. */
+const clip = (s, n) => {
+  s = String(s || "").replace(/\s+/g, " ").trim();
+  if (s.length <= n) return s;
+  const c = s.slice(0, n - 1);
+  const i = Math.max(c.lastIndexOf(". "), c.lastIndexOf(", "), c.lastIndexOf(" "));
+  return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,.;:\u2013-]+$/, "") + "\u2026";
+};
+
+const leadLine = a => {
+  const lines = String(a.about || a.desc || "").split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
+  return lines.find(x => x.length >= 25 && !/^[*\-\u2022]/.test(x) && !/^fitur\s+(dan|&)\s+keunggulan/i.test(x)) || "";
+};
+
+function autoTitle(a) {
+  const tail = ` \u2013 Informasi dan Unduh | ${HOME_TITLE}`;
+  const name = clip(a.name, 60);
+  const v = a.version ? (/^\d/.test(a.version) ? "v" + a.version : a.version) : "";
+  const withV = v ? `${name} ${v}${tail}` : "";
+  return withV && withV.length <= 70 ? withV : name + tail;
+}
+
+function autoDesc(a) {
+  const spec = [a.version && "versi " + a.version, a.size && "ukuran " + a.size, a.minOs && "Android " + a.minOs].filter(Boolean).join(", ");
+  const tail = ` Lihat informasi lengkap${spec ? ", " + spec : ""}, dan tautan unduhan di ${HOME_TITLE}.`;
+  const lead = leadLine(a);
+  if (!lead) return `Informasi ${a.name}${a.cat ? " kategori " + a.cat : ""}${spec ? ": " + spec : ""}. Lihat deskripsi dan tautan unduhan di ${HOME_TITLE}.`;
+  let l = clip(lead, Math.max(60, 155 - tail.length));
+  if (!/[.!?\u2026]$/.test(l)) l += ".";
+  return l + tail;
+}
+
+function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
-  const title = (a.seoTitle || `${a.name} - Informasi Aplikasi dan Unduh | Agen Aplikasi`).slice(0, 120);
-  const d = (a.seoDesc || `Temukan informasi ${a.name} di Agen Aplikasi, termasuk deskripsi, fitur, versi terbaru, ukuran file, persyaratan android, dan informasi unduhan.`).replace(/\s+/g, " ").trim().slice(0, 300);
+  const title = (a.seoTitle || autoTitle(a)).slice(0, 120);
+  const d = (a.seoDesc || autoDesc(a)).replace(/\s+/g, " ").trim().slice(0, 300);
   const image = iconUrl(a);
   const ld = {
     "@context": "https://schema.org",
@@ -158,6 +192,105 @@ async function appPage(request, env, apps, a) {
         { "@type": "ListItem", "position": 2, "name": a.name, "item": url } ] }
     ]
   };
+  return { url, title, d, image, ld };
+}
+
+/* ---------- Halaman mandiri /slug ----------
+   HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
+   Beranda dan popup di beranda tidak disentuh sama sekali. */
+const PAGE_CSS = `*{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
+.back{font-size:13px;font-weight:700;border:1px solid #e6b422;color:#e6b422;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.kb{display:inline-block;margin:4px 0 14px;padding:9px 22px;border-radius:999px;background:#e6b422;color:#050505;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.hero{display:flex;gap:16px;align-items:center}
+.ico{width:96px;height:96px;flex:none;border-radius:22px;background:#111;border:1px solid #2a2412;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
+h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
+.cat{display:inline-flex;align-items:center;gap:6px;color:#e6b422;font-size:13px;font-weight:700}.cat svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dl{display:block;text-align:center;margin:20px 0;padding:14px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sb{background:#111;border:1px solid #2a2412;border-radius:12px;padding:12px}.sb span{display:block;font-size:12px;color:#9b9686}.sb b{font-size:15px}
+h2{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f4f1e8;margin:26px 0 10px}
+.about{background:#0c0c0c;border:1px solid #2a2412;border-radius:14px;padding:16px;overflow-wrap:anywhere}.about h3.ft{color:#f4f1e8;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px}.about ul{margin:6px 0;padding-left:20px}.sp{height:10px}
+.more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rc{background:#111;border:1px solid #2a2412;border-radius:12px;padding:10px 6px;text-align:center}.ri{display:flex;width:56px;height:56px;margin:0 auto 6px;border-radius:14px;overflow:hidden;align-items:center;justify-content:center;font-size:28px;background:#181818}.ri img{width:100%;height:100%;object-fit:cover}
+.rn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.foot{margin:20px 0 8px;text-align:center;font-size:13px;color:#9b9686}.foot a{color:#e6b422}
+.join{display:flex;gap:10px}.jb{flex:1;text-align:center;padding:12px;border-radius:12px;background:#e6b422;color:#050505;font-weight:700}.jb.alt{background:transparent;border:1px solid #e6b422;color:#e6b422}
+.box{background:#111;border:1px solid #2a2412;border-radius:16px;padding:18px;margin:20px 0}.box h2{margin:0 0 8px;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f4f1e8}.box p{margin:0 0 12px;color:#a7a79f;font-size:.9rem}.stars{display:flex;gap:4px;margin-bottom:10px}.stars svg{width:26px;height:26px;fill:#e6b422;stroke:#e6b422;stroke-width:1.5;stroke-linejoin:round}.stats{margin:16px 0 0}.stats div{background:#1a1607;border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:1.3rem;color:#e6b422}.stats small{color:#a7a79f;font-size:.75rem}`;
+
+/* Kotak ulasan komunitas: sama dengan bagian "Ulasan" di beranda, isinya dari pengaturan admin (settings/site). */
+const STAR_PATH = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
+const starsHtml = n => {
+  n = Math.max(0, Math.min(5, Math.round((n || 0) * 2) / 2));
+  let h = "";
+  for (let i = 1; i <= 5; i++) {
+    const f = n >= i ? "#e6b422" : n >= i - 0.5 ? "url(#hs)" : "none";
+    h += '<svg viewBox="0 0 24 24">' + (n === i - 0.5 ? '<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>' : "") + '<path fill="' + f + '" d="' + STAR_PATH + '"/></svg>';
+  }
+  return h;
+};
+const DEFAULT_REVIEW = "Agen Aplikasi menyajikan ulasan aplikasi dan game berdasarkan riset dan penelusuran informasi dari berbagai sumber yang relevan. Setiap ulasan disusun dengan mempertimbangkan informasi mengenai fitur, fungsi, keunggulan, serta karakteristik masing-masing aplikasi dan game. Kami juga terbuka terhadap masukan, pendapat, dan pengalaman pengguna dari komunitas sebagai bahan pertimbangan untuk melengkapi dan meningkatkan kualitas informasi. Dengan demikian, pengunjung dapat memperoleh gambaran yang lebih jelas sebelum mengunduh aplikasi atau game sesuai kebutuhan.";
+function reviewBox(S) {
+  const n = S.stars !== undefined && S.stars !== null && S.stars !== "" ? Number(S.stars) : 4.5;
+  const hasStat = "statNum" in S;
+  const num = hasStat ? S.statNum : "37.252";
+  const stat = num ? `<div class="stats"><div><b>${esc(num)}</b><small>${esc(S.statLabel || "Member Komunitas")}</small></div></div>` : "";
+  return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi dan Game")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
+}
+
+function standalonePage(apps, a, sd) {
+  const { url, title, d, image, ld } = appSeo(a);
+  const specs = [["Diperbarui", fmtDate(a.updated)], ["Versi", a.version || "\u2014"], ["Android", a.minOs || "\u2014"], ["Ukuran", a.size || "\u2014"]]
+    .map(([k, v]) => `<div class="sb"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
+
+  /* Aplikasi lain: mulai dari aplikasi setelah yang ini (supaya tautan internal tersebar ke semua aplikasi), kategori sama didahulukan */
+  const i = apps.indexOf(a);
+  const rot = apps.slice(i + 1).concat(apps.slice(0, i));
+  const rel = rot.filter(x => a.cat && x.cat === a.cat).concat(rot.filter(x => !a.cat || x.cat !== a.cat)).slice(0, 12)
+    .map(x => `<a class="rc" href="/${esc(x.slug)}"><span class="ri">${iconHtml(x)}</span><span class="rn">${esc(x.name)}</span></a>`).join("");
+
+  const L = (sd && sd.links) || {}, S = (sd && sd.site) || {};
+  const jb = (u, t, alt) => safe(u) !== "#" ? `<a class="jb${alt ? " alt" : ""}" href="${esc(safe(u))}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>` : "";
+  const comm = jb(L.group, S.btnGroup || "Whatsapp", true) + jb(L.community, S.btnChannel || "Telegram", false);
+  const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(d)}">
+<link rel="canonical" href="${esc(url)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="theme-color" content="#050505">
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap">
+<style>${PAGE_CSS}</style>
+<script type="application/ld+json">${json(ld)}</script>
+</head><body>
+<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/">Semua Aplikasi</a></header>
+<main class="wrap">
+<a class="kb" href="/">Kembali</a>
+<section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
+<a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
+<section class="specs" aria-label="Informasi aplikasi">${specs}</section>
+<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about || a.desc)}</div></section>
+${rel ? `<section><h2>Aplikasi Lainnya</h2><div class="more">${rel}</div></section>` : ""}
+${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}</div></section>` : ""}
+${reviewBox(S)}
+<p class="foot">${esc(S.copyright || "\u00a9 2026 Agen Aplikasi. Hak cipta dilindungi.")}</p>
+</main>
+<script>document.querySelector(".dl").addEventListener("click",function(){try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:this.dataset.id}),keepalive:true}).catch(function(){})}catch(e){}})</script>
+</body></html>`;
+  return htmlResp(html);
+}
+
+/* Halaman /slug: tampilan sama dengan beranda (katalog di belakang), popup aplikasi sudah terisi di HTML dan dibuka oleh JavaScript. */
+async function appPage(request, env, apps, a) {
+  const res = await homeAsset(request, env);
+  const { url, title, d, image, ld } = appSeo(a);
   const metas = [
     ['meta[name="description"]', "content", d],
     ['link[rel="canonical"]', "href", url],
@@ -397,6 +530,10 @@ export default {
         const a = apps.find(x => x.slug === seg.toLowerCase());
         if (a) {
           if (p !== "/" + a.slug) return redirect("/" + a.slug + url.search);
+          if (STANDALONE_PAGES) {
+            const sd = await getSiteCached(ctx).catch(() => null);
+            return standalonePage(apps, a, sd);
+          }
           return await appPage(request, env, apps, a);
         }
       }
