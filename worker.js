@@ -120,6 +120,10 @@ function finish(out) {
   r.headers.set("Cache-Control", "public, max-age=60");
   return r;
 }
+/* Klik kartu di beranda langsung membuka halaman /slug (bukan popup): handler popup milik index.html dihentikan pada fase capture,
+   sedangkan tautan aslinya tetap berjalan. Aktif hanya saat STANDALONE_PAGES = true. */
+const NO_POPUP = '<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#grid [data-a]");if(b)e.stopPropagation()},true)</script>';
+
 async function home(request, env, ctx) {
   const res = await homeAsset(request, env);
   let apps;
@@ -134,7 +138,7 @@ async function home(request, env, ctx) {
 
   return finish(new HTMLRewriter()
     .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true }); } })
-    .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true }); } })
+    .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>${STANDALONE_PAGES ? NO_POPUP : ""}`, { html: true }); } })
     .transform(res));
 }
 
@@ -282,7 +286,7 @@ ${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}<
 ${reviewBox(S)}
 <p class="foot">${esc(S.copyright || "\u00a9 2026 Agen Aplikasi. Hak cipta dilindungi.")}</p>
 </main>
-<script>document.querySelector(".dl").addEventListener("click",function(){try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:this.dataset.id}),keepalive:true}).catch(function(){})}catch(e){}})</script>
+<script>document.querySelector(".dl").addEventListener("click",function(){try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:this.dataset.id}),keepalive:true}).catch(function(){})}catch(e){}});document.querySelector(".kb").addEventListener("click",function(e){try{var r=new URL(document.referrer);if(history.length>1&&r.origin===location.origin&&r.pathname==="/"){e.preventDefault();history.back()}}catch(x){}})</script>
 </body></html>`;
   return htmlResp(html);
 }
