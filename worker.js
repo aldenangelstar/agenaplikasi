@@ -145,33 +145,28 @@ async function home(request, env, ctx) {
 /* ---------- SEO otomatis per aplikasi ----------
    Judul dan deskripsi dibuat dari data tiap aplikasi (nama, versi, ukuran, Android, kalimat pembuka deskripsi),
    jadi setiap halaman berbeda. Kalau admin mengisi seoTitle / seoDesc, isian admin yang dipakai. */
-const clip = (s, n) => {
-  s = String(s || "").replace(/\s+/g, " ").trim();
-  if (s.length <= n) return s;
-  const c = s.slice(0, n - 1);
-  const i = Math.max(c.lastIndexOf(". "), c.lastIndexOf(", "), c.lastIndexOf(" "));
-  return (i > n * 0.6 ? c.slice(0, i) : c).replace(/[\s,.;:\u2013-]+$/, "") + "\u2026";
-};
-
 const leadLine = a => {
-  const lines = String(a.about || a.desc || "").split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
+  const lines = String(a.about || "").split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
   return lines.find(x => x.length >= 25 && !/^[*\-\u2022]/.test(x) && !/^fitur\s+(dan|&)\s+keunggulan/i.test(x)) || "";
 };
 
 function autoTitle(a) {
   const tail = ` \u2013 Informasi dan Unduh | ${HOME_TITLE}`;
-  const name = clip(a.name, 60);
+  const name = String(a.name);
   const v = a.version ? (/^\d/.test(a.version) ? "v" + a.version : a.version) : "";
   const withV = v ? `${name} ${v}${tail}` : "";
   return withV && withV.length <= 70 ? withV : name + tail;
 }
 
+const osLabel = a => a.minOs ? (/^android/i.test(a.minOs) ? a.minOs : "Android " + a.minOs) : "";
+
 function autoDesc(a) {
-  const spec = [a.version && "versi " + a.version, a.size && "ukuran " + a.size, a.minOs && "Android " + a.minOs].filter(Boolean).join(", ");
-  const tail = ` Lihat informasi lengkap${spec ? ", " + spec : ""}, dan tautan unduhan di ${HOME_TITLE}.`;
+  const spec = [a.version && "versi " + a.version, a.size && "ukuran " + a.size, osLabel(a)].filter(Boolean).join(", ");
+  const tail = (spec ? " " + spec.charAt(0).toUpperCase() + spec.slice(1) + "." : "") + ` Unduh di ${HOME_TITLE}.`;
   const lead = leadLine(a);
   if (!lead) return `Informasi ${a.name}${a.cat ? " kategori " + a.cat : ""}${spec ? ": " + spec : ""}. Lihat deskripsi dan tautan unduhan di ${HOME_TITLE}.`;
-  let l = clip(lead, Math.max(60, 155 - tail.length));
+  /* teks pembuka dari deskripsi aplikasi dipakai penuh, tanpa dipotong */
+  let l = lead;
   if (!/[.!?\u2026]$/.test(l)) l += ".";
   return l + tail;
 }
@@ -179,16 +174,16 @@ function autoDesc(a) {
 function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
   const title = (a.seoTitle || autoTitle(a)).slice(0, 120);
-  const d = (a.seoDesc || autoDesc(a)).replace(/\s+/g, " ").trim().slice(0, 300);
+  const d = (a.seoDesc || autoDesc(a)).replace(/\s+/g, " ").trim();
   const image = iconUrl(a);
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "WebPage", "@id": url + "#webpage", "url": url, "name": title, "description": d, "inLanguage": "id-ID",
         "isPartOf": { "@id": SITE + "/#website" }, "breadcrumb": { "@id": url + "#breadcrumb" }, "primaryImageOfPage": image },
-      { "@type": "SoftwareApplication", "name": a.name, "description": String(a.desc || a.about || d).replace(/\s+/g, " ").trim().slice(0, 300), "url": url, "image": image,
+      { "@type": "SoftwareApplication", "name": a.name, "description": String(a.about || d).replace(/\s+/g, " ").trim().slice(0, 300), "url": url, "image": image,
         "applicationCategory": /game/i.test(a.cat || "") ? "GameApplication" : "MobileApplication",
-        "operatingSystem": "Android" + (a.minOs ? " " + a.minOs : ""),
+        "operatingSystem": osLabel(a) || "Android",
         ...(a.version ? { "softwareVersion": a.version } : {}), ...(a.size ? { "fileSize": a.size } : {}),
         ...(validDate(a.updated) ? { "dateModified": a.updated } : {}), "inLanguage": "id-ID" },
       { "@type": "BreadcrumbList", "@id": url + "#breadcrumb", "itemListElement": [
@@ -246,7 +241,7 @@ function reviewBox(S) {
 
 function standalonePage(apps, a, sd) {
   const { url, title, d, image, ld } = appSeo(a);
-  const specs = [["Diperbarui", fmtDate(a.updated)], ["Versi", a.version || "\u2014"], ["Android", a.minOs || "\u2014"], ["Ukuran", a.size || "\u2014"]]
+  const specs = [["Diperbarui", fmtDate(a.updated)], ["Versi", a.version || "\u2014"], ["Minimum", osLabel(a) || "\u2014"], ["Ukuran", a.size || "\u2014"]]
     .map(([k, v]) => `<div class="sb"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
 
   /* Aplikasi lain: mulai dari aplikasi setelah yang ini (supaya tautan internal tersebar ke semua aplikasi), kategori sama didahulukan */
@@ -280,7 +275,7 @@ function standalonePage(apps, a, sd) {
 <section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
-<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about || a.desc)}</div></section>
+${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about)}</div></section>` : ""}
 ${rel ? `<section><h2>Aplikasi Lainnya</h2><div class="more">${rel}</div></section>` : ""}
 ${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}</div></section>` : ""}
 ${reviewBox(S)}
