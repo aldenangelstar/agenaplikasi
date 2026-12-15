@@ -180,7 +180,7 @@ function appSeo(a) {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "WebPage", "@id": url + "#webpage", "url": url, "name": title, "description": d, "inLanguage": "id-ID",
-        "isPartOf": { "@id": SITE + "/#website" }, "breadcrumb": { "@id": url + "#breadcrumb" }, "primaryImageOfPage": image },
+        "isPartOf": { "@id": SITE + "/#website" }, "breadcrumb": { "@id": url + "#breadcrumb" }, "primaryImageOfPage": image, "thumbnailUrl": image },
       { "@type": "SoftwareApplication", "name": a.name, "description": String(a.about || d).replace(/\s+/g, " ").trim().slice(0, 300), "url": url, "image": image,
         "applicationCategory": /game/i.test(a.cat || "") ? "GameApplication" : "MobileApplication",
         "operatingSystem": osLabel(a) || "Android",
@@ -202,7 +202,7 @@ const PAGE_CSS = `*{box-sizing:border-box}body{margin:0;background:#050505;color
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
 .back{font-size:13px;font-weight:700;border:1px solid #e6b422;color:#e6b422;padding:7px 12px;border-radius:999px;white-space:nowrap}
 .wrap{max-width:720px;margin:0 auto;padding:16px}
-.kb{display:inline-block;margin:4px 0 14px;padding:9px 22px;border-radius:999px;background:#e6b422;color:#050505;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+.kb{display:inline-flex;align-items:center;gap:8px;margin:4px 0 14px;padding:9px 20px 9px 14px;border-radius:999px;background:transparent;border:1px solid #e6b422;color:#e6b422;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}.kb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hero{display:flex;gap:16px;align-items:center}
 .ico{width:96px;height:96px;flex:none;border-radius:22px;background:#111;border:1px solid #2a2412;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
 h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
@@ -259,8 +259,7 @@ function standalonePage(apps, a, sd) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-<link rel="icon" href="${esc(image)}">
-<link rel="apple-touch-icon" href="${esc(image)}">
+${a.img ? `<link rel="icon" href="${esc(image)}"><link rel="apple-touch-icon" href="${esc(image)}">` : `<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">
@@ -272,7 +271,7 @@ function standalonePage(apps, a, sd) {
 </head><body>
 <header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/">Semua Aplikasi</a></header>
 <main class="wrap">
-<a class="kb" href="/">Kembali</a>
+<a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
 <section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
