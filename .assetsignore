@@ -6,3 +6,5 @@ package-lock.json
 node_modules
 README.md
 .gitignore
+.git
+.wrangler
