@@ -1,4 +1,4 @@
-const PROJECT = "agenaplikasi";
+const PROJECT = "agen-aplikasi";
 const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
@@ -34,24 +34,26 @@ async function getApps(ctx) {
   const backup = new Request(APPS_KEY + "-backup");
   const hit = await cache.match(new Request(APPS_KEY));
   if (hit) return hit.json();
-  try {
+
+  const refresh = async () => {
     const apps = await loadApps(ctx);
     ctx.waitUntil(cache.put(backup, new Response(JSON.stringify(apps), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })));
     return apps;
-  } catch (e) {
-    const old = await cache.match(backup);
-    if (!old) throw e;
-    const text = await old.text();
-    ctx.waitUntil(cache.put(new Request(APPS_KEY), new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } })));
-    return JSON.parse(text);
-  }
+  };
+
+  const old = await cache.match(backup);
+  if (!old) return refresh();
+
+  /* Salinan lama langsung dikirim ke pengunjung; data baru diambil di belakang. Jika gagal, salinan lama dipakai 5 menit lagi. */
+  const text = await old.text();
+  await cache.put(new Request(APPS_KEY), new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } }));
+  ctx.waitUntil(refresh().catch(() => {}));
+  return JSON.parse(text);
 }
 
 async function loadApps(ctx) {
   const cache = caches.default;
   const key = new Request(APPS_KEY);
-  const hit = await cache.match(key);
-  if (hit) return hit.json();
 
   let docs = [], token = "";
   do {
@@ -462,7 +464,7 @@ async function purge(request) {
     body: JSON.stringify({ fields: { cachePurgedAt: { integerValue: String(Date.now()) } } })
   });
   if (!r.ok) return new Response(JSON.stringify({ ok: false, error: "forbidden" }), { status: 403, headers: h });
-  await Promise.all([caches.default.delete(new Request(APPS_KEY)), caches.default.delete(new Request(SITE_KEY))]);
+  await Promise.all([caches.default.delete(new Request(APPS_KEY)), caches.default.delete(new Request(APPS_KEY + "-backup")), caches.default.delete(new Request(SITE_KEY))]);
   return new Response(JSON.stringify({ ok: true, scope: "this-datacenter", maxStaleSeconds: APPS_TTL }), { headers: h });
 }
 
