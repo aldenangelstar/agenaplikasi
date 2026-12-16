@@ -8,7 +8,7 @@ const HOME_TITLE = "Agen Aplikasi";
 const APPS_KEY = "https://cache.local/apps-v2";
 const SITE_KEY = "https://cache.local/site-v1";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
-const APPS_TTL = 300;
+const APPS_TTL = 3600;
 const SITE_TTL = 60;
 /* true = /slug berupa halaman HTML mandiri (tanpa popup). false = kembali ke perilaku lama (beranda + popup). */
 const STANDALONE_PAGES = true;
@@ -28,7 +28,26 @@ const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
+/* Jika Firestore gagal (mis. kuota habis), pakai salinan terakhir yang berhasil (maks. 7 hari, per lokasi server). */
 async function getApps(ctx) {
+  const cache = caches.default;
+  const backup = new Request(APPS_KEY + "-backup");
+  const hit = await cache.match(new Request(APPS_KEY));
+  if (hit) return hit.json();
+  try {
+    const apps = await loadApps(ctx);
+    ctx.waitUntil(cache.put(backup, new Response(JSON.stringify(apps), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })));
+    return apps;
+  } catch (e) {
+    const old = await cache.match(backup);
+    if (!old) throw e;
+    const text = await old.text();
+    ctx.waitUntil(cache.put(new Request(APPS_KEY), new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } })));
+    return JSON.parse(text);
+  }
+}
+
+async function loadApps(ctx) {
   const cache = caches.default;
   const key = new Request(APPS_KEY);
   const hit = await cache.match(key);
@@ -454,7 +473,7 @@ async function iconResp(id, ctx, v) {
   const hit = await cache.match(key);
   if (hit) return hit;
   const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`);
-  if (!r.ok) return new Response("Not found", { status: 404 });
+  if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
   const j = await r.json();
   const m = String(j.fields?.icon?.stringValue || "").match(/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/);
   if (!m) return new Response("Not found", { status: 404 });
