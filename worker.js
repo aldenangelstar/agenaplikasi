@@ -1,4 +1,4 @@
-const PROJECT = "agen-aplikasi";
+const PROJECT = "agenaplikasi";
 const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
