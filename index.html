@@ -195,19 +195,6 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 
   <footer><div class="fb"><div><h2 id="fh">Agen Aplikasi</h2><p id="fi">Agen Aplikasi menyediakan berbagai pilihan aplikasi dan game dengan informasi lengkap, ulasan komunitas, rekomendasi, serta tautan unduh dari sumber terpercaya untuk membantu anda menemukan aplikasi sesuai kebutuhan.</p></div></div><p id="fd">Disclaimer: Agen Aplikasi merupakan layanan penyedia informasi aplikasi dan game, ulasan komunitas, serta tautan unduh dari sumber terpercaya yang telah melalui proses riset dan peninjauan. Kami tidak berafiliasi dengan pengembang maupun pemilik aplikasi yang tercantum. Seluruh merek dan hak cipta tetap menjadi milik masing-masing pemiliknya. Pengguna bertanggung jawab untuk memeriksa keamanan dan ketentuan aplikasi sebelum mengunduh atau menginstalnya.</p><p class="cp" id="fc">© 2026 Agen Aplikasi. Hak cipta dilindungi.</p></footer>
 
-  <dialog id="dlg" aria-labelledby="dt">
-    <button class="x" id="dx2" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="hd"><div class="ico" id="di" aria-hidden="true"></div><div><h2 id="dt"></h2><span class="tag" id="dc"></span></div></div>
-    <h3 class="ti"><svg class="ii" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#e6b422"/><path d="M12 11v6M12 7.5h.01" stroke="#0a0a0a" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span id="m_about">Tentang Aplikasi</span></h3>
-    <div id="da" class="desc"></div>
-    <div class="info">
-      <div class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><div><small id="m_upd">Diperbarui</small><span id="iu"></span></div></div>
-      <div class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg><div><small id="m_ver">Versi</small><span id="iv"></span></div></div>
-      <div class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16v-5a7 7 0 0 1 14 0v5z"/><path d="M5 16h14v1a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 4 6.5 2M16 4l1.5-2M9 11h.01M15 11h.01"/></svg><div><small id="m_min">Minimum</small><span id="io"></span></div></div>
-      <div class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M6 16h.01M10 16h.01"/></svg><div><small id="m_size">Ukuran</small><span id="is"></span></div></div>
-    </div>
-    <div class="row"><a class="btn" id="du" target="_blank" rel="noopener noreferrer" href="#">Unduh</a><button class="btn alt" id="dx">Tutup</button></div>
-  </dialog>
 
   <dialog id="idlg" aria-label="Informasi">
     <div class="isec" id="i-about" hidden>
@@ -372,8 +359,6 @@ const ico=(a,lz)=>{const i=String(a.icon||"");return i.startsWith("data:image/")
 const RES=new Set(["admin","api","app","icon","kategori","sitemap","sitemap-pages","sitemap-apps","sitemap-categories","robots","video-promo","logo","favicon","apple-touch-icon","manifest","sw","worker","firebase-config","assets","index"]);
 const slg=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/,"")||"app";
 function assign(L){const seen=new Set(RES);L.forEach(a=>{a._s=a.slug?slg(a.slug):""});[true,false].forEach(ex=>L.forEach(a=>{if(!!a._s!==ex)return;let s=a._s||slg(a.name);if(seen.has(s))s+="-"+String(a.id).slice(0,4).toLowerCase();seen.add(s);a.slug=s}));return L}
-const pathSlug=()=>{try{const s=decodeURIComponent(location.pathname).replace(/^\/+|\/+$/g,"");return s&&!s.includes("/")&&!s.includes(".")?s.toLowerCase():""}catch(e){return""}};
-const byPath=()=>{const s=pathSlug();return s?APPS.find(x=>x.slug===s):null};
 function chips(){const cs=["All"];APPS.forEach(a=>{if(a.cat&&!cs.includes(a.cat))cs.push(a.cat)});
  $("chips").innerHTML=cs.map(c=>'<button class="chip" aria-pressed="'+(c===cat)+'" data-c="'+esc(c)+'">'+esc(c==="All"?"Semua":c)+'</button>').join("");
 }
@@ -382,11 +367,10 @@ function render(){
  const q=$("q").value.trim().toLowerCase();
  const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
  $("grid").innerHTML=list.slice(0,limit).map((a,i)=>'<article class="card"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
- $("empty").hidden=list.length>0;$("more").hidden=list.length<=limit;
- syncPath();}
+ $("empty").hidden=list.length>0;$("more").hidden=list.length<=limit;}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
 function stars(n){n=Math.max(0,Math.min(5,Math.round((n||0)*2)/2));let h="";for(let i=1;i<=5;i++){const f=n>=i?"var(--accent)":n>=i-.5?"url(#hs)":"none";h+='<svg viewBox="0 0 24 24">'+(n===i-.5?'<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>':"")+'<path fill="'+f+'" d="'+SP+'"/></svg>'}$("stars").innerHTML=h}
-const t=(i,v)=>{if(v)$(i).textContent=v};
+const t=(i,v)=>{const e=$(i);if(v&&e)e.textContent=v};
 function applyCard(x){["btnCard","mAbout","mFeat","mUpd","mVer","mMin","mSize","btnDl","btnClose"].forEach(k=>{if(x[k])TX[k]=x[k]});
  if(x.searchPh){$("q").placeholder=x.searchPh;$("q").setAttribute("aria-label",x.searchPh)}
  t("m_about",TX.mAbout);t("m_upd",TX.mUpd);t("m_ver",TX.mVer);t("m_min",TX.mMin);t("m_size",TX.mSize);t("du",TX.btnDl);t("dx",TX.btnClose);
@@ -410,33 +394,16 @@ const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips
 [["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
 const post=o=>{try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};const track=id=>post({t:"download",id});
 const EM=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
-const fa=tx=>{let h="",ul=false;String(tx||"").split("\n").forEach(l=>{l=l.trim();const m=l.match(/^[*\-•]\s+(.*)$/);if(m){if(!ul){h+="<ul>";ul=true}h+="<li>"+esc(m[1].replace(EM,"").trim())+"</li>";return}if(ul){h+="</ul>";ul=false}if(!l){h+='<div class="sp"></div>';return}const hc=l.replace(EM,"").replace(/[:：]\s*$/,"").trim();if(/^fitur\s+(dan|&)\s+keunggulan$/i.test(hc)){h+='<h3 class="ft">'+esc(TX.mFeat)+'</h3>';return}h+="<div>"+esc(l)+"</div>"});if(ul)h+="</ul>";return h};
-const HT=$("dlg").dataset.ht||document.title;
-function safeDownloadUrl(value){try{const u=new URL(String(value||""));return ["https:","http:"].includes(u.protocol)?u.href:"#"}catch(e){return "#"}}
-function fill(a){$("di").innerHTML=ico(a,false);$("dt").textContent=a.name||"";$("dc").innerHTML=GP+esc(a.cat||"");$("da").innerHTML=fa(a.about||a.desc);$("iu").textContent=a.updated?new Date(a.updated+"T00:00:00").toLocaleDateString("id-ID",{year:"numeric",month:"short",day:"numeric"}):"—";$("iv").textContent=a.version||"—";$("io").textContent=a.minOs||"—";$("is").textContent=a.size||"—";$("du").href=safeDownloadUrl(a.url);$("du").dataset.id=a.id;}
-function showAbout(a,push){if(!a)return;fill(a);document.title=(a.seoTitle||a.name+" - Informasi Aplikasi dan Unduh | Agen Aplikasi");if(!$("dlg").open)$("dlg").showModal();$("dlg").scrollTop=0;if(push&&location.pathname!=="/"+a.slug)history.pushState({aa:1},"","/"+a.slug);}
-function syncPath(){if($("dlg").open||!pathSlug())return;const a=byPath();if(a)showAbout(a,false)}
-/* tutup (tombol, Esc, klik latar): kembali ke URL sebelumnya, atau ke beranda bila halaman dibuka langsung */
-$("dlg").addEventListener("close",()=>{document.title=HT;if(!pathSlug())return;if(history.state&&history.state.aa)history.back();else history.replaceState(null,"","/")});
-/* tombol Back/Forward browser */
-addEventListener("popstate",()=>{const a=byPath();if(a)showAbout(a,false);else if(!pathSlug()&&$("dlg").open)$("dlg").close()});
-$("dx").onclick=()=>$("dlg").close();
-$("dx2").onclick=()=>$("dlg").close();
-$("dlg").addEventListener("click",e=>{if(e.target===$("dlg"))$("dlg").close()});
-$("du").addEventListener("click",()=>{if($("du").dataset.id)track($("du").dataset.id)});
 $("allbtn").addEventListener("click",e=>{e.preventDefault();cat="All";$("q").value="";limit=1e6;chips();render();$("katalog").scrollIntoView({behavior:"smooth"})});
 $("q").addEventListener("input",()=>{limit=PAGE;render()});
 $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;limit=PAGE;chips();render()}});
 $("more").addEventListener("click",()=>{limit+=PAGE;render()});
-$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;if(e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=APPS.find(x=>x.id===b.getAttribute("data-a"));if(a){e.preventDefault();showAbout(a,true)}});
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false));
 const apiP=fetch("/api/apps",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
  if(Array.isArray(j)){APPS=sortA(j);loaded=true;LS.s("aa_apps2",APPS);chips();render();return true}
  return false
 });
-if($("dlg").dataset.slug&&!$("dlg").open){$("dlg").showModal();$("dlg").scrollTop=0}
 (async function boot(){
- await apiP;
  fetch("/api/site").then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const l=j.links||{},st=j.site||{},pg=j.pages||{};
   LS.s("aa_links2",l);applyLinks(l);LS.s("aa_site2",st);applySite(st);LS.s("aa_pages2",pg);applyPages(pg)}).catch(()=>{});
  try{if(!sessionStorage.getItem("aa_v")){sessionStorage.setItem("aa_v","1");setTimeout(()=>post({t:"visit"}),3000)}}catch(e){}
