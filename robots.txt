@@ -1,44 +1,44 @@
 # Mesin pencari dan AI search: diizinkan
 User-agent: *
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Googlebot
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Googlebot-Image
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Bingbot
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: OAI-SearchBot
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Claude-SearchBot
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: PerplexityBot
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 # Pengambilan konten atas permintaan pengguna: diizinkan
 User-agent: ChatGPT-User
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Claude-User
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 User-agent: Perplexity-User
 Allow: /
-Disallow: /admin.html
+Disallow: /admin
 
 # Pelatihan AI: ditolak secara bawaan (ubah sesuai keputusan pemilik situs)
 User-agent: GPTBot
