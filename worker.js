@@ -5,13 +5,13 @@ const API = `${FS}/apps`;
 const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
 const HOME_COUNT = 1e6;
 const HOME_TITLE = "Agen Aplikasi";
-const APPS_KEY = "https://cache.local/apps-v2";
+const APPS_KEY = "https://cache.local/apps-v3";
+const BACKUP_KEY = "https://cache.local/apps-backup-v3";
 const SITE_KEY = "https://cache.local/site-v1";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
-const APPS_TTL = 3600;
-const SITE_TTL = 60;
-/* true = /slug berupa halaman HTML mandiri (tanpa popup). false = kembali ke perilaku lama (beranda + popup). */
-const STANDALONE_PAGES = true;
+/* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
+const APPS_TTL = 21600;
+const SITE_TTL = 300;
 
 /* Slug yang tidak boleh dipakai aplikasi (bentrok dengan endpoint/berkas sistem).
    Harus sama dengan RES di admin.html dan index.html. */
@@ -29,41 +29,46 @@ const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
 /* Jika Firestore gagal (mis. kuota habis), pakai salinan terakhir yang berhasil (maks. 7 hari, per lokasi server). */
+let inflight = null; /* satu permintaan Firestore per lokasi, dipakai bersama oleh pengunjung yang datang bersamaan */
+const cacheVersion = async ctx => { try { const sd = await getSiteCached(ctx); return String((sd.site && sd.site.cachePurgedAt) || 0); } catch (e) { return "0"; } };
+const refreshApps = (ctx, ver) => inflight || (inflight = loadApps(ctx, ver).finally(() => { inflight = null; }));
+
 async function getApps(ctx) {
   const cache = caches.default;
-  const backup = new Request(APPS_KEY + "-backup");
-  const hit = await cache.match(new Request(APPS_KEY));
+  const ver = await cacheVersion(ctx);
+  const hit = await cache.match(new Request(APPS_KEY + "/" + ver));
   if (hit) return hit.json();
 
-  const refresh = async () => {
-    const apps = await loadApps(ctx);
-    ctx.waitUntil(cache.put(backup, new Response(JSON.stringify(apps), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })));
-    return apps;
-  };
-
-  const old = await cache.match(backup);
-  if (!old) return refresh();
-
-  /* Salinan lama langsung dikirim ke pengunjung; data baru diambil di belakang. Jika gagal, salinan lama dipakai 5 menit lagi. */
-  const text = await old.text();
-  await cache.put(new Request(APPS_KEY), new Response(text, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } }));
-  ctx.waitUntil(refresh().catch(() => {}));
-  return JSON.parse(text);
+  /* Salinan terakhir dipakai langsung hanya jika versinya sama. Setelah pembersihan cache, data baru diambil dulu. */
+  const bk = await cache.match(new Request(BACKUP_KEY));
+  const backup = bk ? await bk.json() : null;
+  if (backup && backup.ver === ver) {
+    ctx.waitUntil(refreshApps(ctx, ver).catch(() => {}));
+    return backup.apps;
+  }
+  try { return await refreshApps(ctx, ver); }
+  catch (e) { if (backup) return backup.apps; throw e; }
 }
 
-async function loadApps(ctx) {
+async function loadApps(ctx, ver) {
   const cache = caches.default;
-  const key = new Request(APPS_KEY);
 
-  let docs = [], token = "";
-  do {
-    const u = API + "?pageSize=300" + FIELDS.map(f => "&mask.fieldPaths=" + f).join("") + (token ? "&pageToken=" + encodeURIComponent(token) : "");
-    const r = await fetch(u);
-    if (!r.ok) throw new Error("firestore " + r.status);
-    const j = await r.json();
-    docs = docs.concat(j.documents || []);
-    token = j.nextPageToken || "";
-  } while (token);
+  const listDocs = async fields => {
+    let docs = [], token = "";
+    do {
+      const u = API + "?pageSize=300" + fields.map(f => "&mask.fieldPaths=" + f).join("") + (token ? "&pageToken=" + encodeURIComponent(token) : "");
+      const r = await fetch(u);
+      if (!r.ok) throw new Error("firestore " + r.status);
+      const j = await r.json();
+      docs = docs.concat(j.documents || []);
+      token = j.nextPageToken || "";
+    } while (token);
+    return docs;
+  };
+  /* Ikon tidak diambil di daftar (hemat egress). Dokumen yang belum dimigrasi admin (belum punya hasIcon) mengambil ulang dengan ikon. */
+  const META = FIELDS.filter(f => f !== "icon").concat(["hasIcon", "iconVer", "iconText"]);
+  let docs = await listDocs(META);
+  if (docs.some(d => !(d.fields && d.fields.hasIcon))) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText"]));
 
   const apps = docs.map(d => {
     const o = { id: d.name.split("/").pop() };
@@ -71,9 +76,15 @@ async function loadApps(ctx) {
       const v = d.fields[k];
       o[k] = v.stringValue !== undefined ? v.stringValue : v.integerValue !== undefined ? Number(v.integerValue) : v.booleanValue !== undefined ? v.booleanValue : "";
     }
-    o.img = /^data:image\/(png|jpeg|webp|gif);base64,/.test(o.icon || "");
-    o.iv = o.img ? hv(o.icon) : "";
-    o.emoji = o.img ? "" : String(o.icon || "");
+    if (o.hasIcon === undefined) { /* data lama: ikon masih ada di dokumen */
+      o.img = /^data:image\/(png|jpeg|webp|gif);base64,/.test(o.icon || "");
+      o.iv = o.img ? hv(o.icon) : "";
+      o.emoji = o.img ? "" : String(o.icon || "");
+    } else {
+      o.img = o.hasIcon === true;
+      o.iv = o.img ? String(o.iconVer || "") : "";
+      o.emoji = o.img ? "" : String(o.iconText || "");
+    }
     delete o.icon;
     return o;
   })
@@ -94,7 +105,8 @@ async function loadApps(ctx) {
   }));
   apps.forEach(a => { delete a._s; });
 
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(apps), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + APPS_TTL } })));
+  ctx.waitUntil(cache.put(new Request(APPS_KEY + "/" + ver), new Response(JSON.stringify(apps), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + APPS_TTL } })));
+  ctx.waitUntil(cache.put(new Request(BACKUP_KEY), new Response(JSON.stringify({ ver, apps }), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=604800" } })));
   return apps;
 }
 
@@ -141,9 +153,6 @@ function finish(out) {
   r.headers.set("Cache-Control", "public, max-age=60");
   return r;
 }
-/* Klik kartu di beranda langsung membuka halaman /slug (bukan popup): handler popup milik index.html dihentikan pada fase capture,
-   sedangkan tautan aslinya tetap berjalan. Aktif hanya saat STANDALONE_PAGES = true. */
-const NO_POPUP = '<script>document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#grid [data-a]");if(b)e.stopPropagation()},true)</script>';
 
 async function home(request, env, ctx) {
   const res = await homeAsset(request, env);
@@ -159,7 +168,7 @@ async function home(request, env, ctx) {
 
   return finish(new HTMLRewriter()
     .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true }); } })
-    .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>${STANDALONE_PAGES ? NO_POPUP : ""}`, { html: true }); } })
+    .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true }); } })
     .transform(res));
 }
 
@@ -307,43 +316,6 @@ ${reviewBox(S)}
   return htmlResp(html);
 }
 
-/* Halaman /slug: tampilan sama dengan beranda (katalog di belakang), popup aplikasi sudah terisi di HTML dan dibuka oleh JavaScript. */
-async function appPage(request, env, apps, a) {
-  const res = await homeAsset(request, env);
-  const { url, title, d, image, ld } = appSeo(a);
-  const metas = [
-    ['meta[name="description"]', "content", d],
-    ['link[rel="canonical"]', "href", url],
-    ['meta[property="og:title"]', "content", title],
-    ['meta[property="og:description"]', "content", d],
-    ['meta[property="og:url"]', "content", url],
-    ['meta[property="og:image"]', "content", image],
-    ['meta[property="og:image:alt"]', "content", "Ikon " + a.name],
-    ['meta[name="twitter:title"]', "content", title],
-    ['meta[name="twitter:description"]', "content", d],
-    ['meta[name="twitter:image"]', "content", image]
-  ];
-  const grid = apps.slice(0, HOME_COUNT).map(card).join("");
-  const rw = new HTMLRewriter()
-    .on("title", { element(e) { e.setInnerContent(title); } })
-    .on("#grid", { element(e) { e.setInnerContent(grid, { html: true }); } })
-    .on("dialog#dlg", { element(e) { e.setAttribute("data-slug", a.slug); e.setAttribute("data-ht", HOME_TITLE); } })
-    .on("#di", { element(e) { e.setInnerContent(iconNow(a), { html: true }); } })
-    .on("#dt", { element(e) { e.setInnerContent(a.name); } })
-    .on("#dc", { element(e) { e.setInnerContent(GP + esc(a.cat || ""), { html: true }); } })
-    .on("#da", { element(e) { e.setInnerContent(fa(a.about || a.desc), { html: true }); } })
-    .on("#iu", { element(e) { e.setInnerContent(fmtDate(a.updated)); } })
-    .on("#iv", { element(e) { e.setInnerContent(a.version || "—"); } })
-    .on("#io", { element(e) { e.setInnerContent(a.minOs || "—"); } })
-    .on("#is", { element(e) { e.setInnerContent(a.size || "—"); } })
-    .on("#du", { element(e) { e.setAttribute("href", safe(a.url)); e.setAttribute("data-id", a.id); } })
-    .on("head", { element(e) {
-      e.append(`<script type="application/ld+json">${json(ld)}</script><noscript><style>#dlg{display:block!important;position:static;margin:16px auto}</style></noscript>`, { html: true });
-    } });
-  metas.forEach(([sel, attr, val]) => rw.on(sel, { element(e) { e.setAttribute(attr, val); } }));
-  return finish(rw.transform(res));
-}
-
 function notFound() {
   return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title></head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, 404);
 }
@@ -452,7 +424,7 @@ async function trackPublic(request, ctx) {
 /* Invalidasi cache: hanya untuk admin. Token login Firebase diteruskan ke Firestore REST; aturan Firestore
    hanya mengizinkan admin menulis settings/site, jadi pemanggil non-admin ditolak di sini sebelum cache disentuh.
    Catatan: Cache API bersifat per lokasi data center, jadi yang dihapus hanya cache lokasi yang melayani permintaan ini.
-   Lokasi lain menyegarkan sendiri paling lama APPS_TTL detik. */
+   Lokasi lain ikut menyegarkan dalam SITE_TTL detik karena nomor versi cache ikut berubah. */
 async function purge(request) {
   const h = { "Content-Type": "application/json", "Cache-Control": "no-store" };
   const m = (request.headers.get("Authorization") || "").match(/^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/);
@@ -464,8 +436,8 @@ async function purge(request) {
     body: JSON.stringify({ fields: { cachePurgedAt: { integerValue: String(Date.now()) } } })
   });
   if (!r.ok) return new Response(JSON.stringify({ ok: false, error: "forbidden" }), { status: 403, headers: h });
-  await Promise.all([caches.default.delete(new Request(APPS_KEY)), caches.default.delete(new Request(APPS_KEY + "-backup")), caches.default.delete(new Request(SITE_KEY))]);
-  return new Response(JSON.stringify({ ok: true, scope: "this-datacenter", maxStaleSeconds: APPS_TTL }), { headers: h });
+  await Promise.all([caches.default.delete(new Request(SITE_KEY))]);
+  return new Response(JSON.stringify({ ok: true, scope: "this-datacenter", maxStaleSeconds: SITE_TTL }), { headers: h });
 }
 
 async function iconResp(id, ctx, v) {
@@ -516,7 +488,7 @@ export default {
 
       if (p === "/api/apps") {
         const apps = await getApps(ctx);
-        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, about: a.about, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv }))), { headers: { ...JSON_H, "Cache-Control": "public, max-age=60" } });
+        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv }))), { headers: { ...JSON_H, "Cache-Control": "public, max-age=60" } });
       }
 
       /* Tampilan rapi sitemap di browser (satu URL per baris). Crawler mengabaikannya. */
@@ -550,11 +522,8 @@ export default {
         const a = apps.find(x => x.slug === seg.toLowerCase());
         if (a) {
           if (p !== "/" + a.slug) return redirect("/" + a.slug + url.search);
-          if (STANDALONE_PAGES) {
-            const sd = await getSiteCached(ctx).catch(() => null);
-            return standalonePage(apps, a, sd);
-          }
-          return await appPage(request, env, apps, a);
+          const sd = await getSiteCached(ctx).catch(() => null);
+          return standalonePage(apps, a, sd);
         }
       }
     } catch (e) {
