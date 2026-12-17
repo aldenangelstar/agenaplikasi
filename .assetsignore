@@ -1,10 +1,7 @@
-worker.js
-wrangler.jsonc
-firestore.rules
-package.json
-package-lock.json
-node_modules
-README.md
-.gitignore
 .git
 .wrangler
+.assetsignore
+node_modules
+wrangler.jsonc
+worker.js
+*.md
