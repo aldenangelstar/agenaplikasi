@@ -92,6 +92,8 @@ button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{back
 import {app} from "./firebase-config.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const showErr=m=>{let b=document.getElementById("errbar");if(!b){b=document.createElement("div");b.id="errbar";b.style.cssText="position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px";document.body.appendChild(b);}b.textContent="Terjadi kesalahan: "+m;};
+addEventListener("error",e=>showErr(e.message));addEventListener("unhandledrejection",e=>showErr((e.reason&&(e.reason.code||e.reason.message))||String(e.reason)));
 const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let editId=null,items=[],started=false,slugTouched=false;
@@ -146,7 +148,7 @@ function start(){
  onSnapshot(doc(db,"settings","site"),s=>{if(siteLoaded)return;siteLoaded=true;const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}
   HF.concat(CF).forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);});
  onSnapshot(doc(db,"settings","links"),s=>{if(linksLoaded)return;linksLoaded=true;const x=s.data()||{};$("lc").value=x.community||"";$("lg").value=x.group||"";});
- onSnapshot(doc(db,"settings","pages"),s=>{if(pagesLoaded)return;pagesLoaded=true;const x=s.data()||{};KEYS.forEach(([k])=>{$("t_"+k).value=x["t_"+k]||PAGE_DEFAULTS["t_"+k];$("b_"+k).value=x["b_"+k]||PAGE_DEFAULTS["b_"+k];});});
+ onSnapshot(doc(db,"settings","pages"),s=>{if(pagesLoaded)return;pagesLoaded=true;const x=s.data()||{};KEYS.forEach(([k])=>{$("t_"+k).value=x["t_"+k]==null?PAGE_DEFAULTS["t_"+k]:x["t_"+k];$("b_"+k).value=x["b_"+k]==null?PAGE_DEFAULTS["b_"+k]:x["b_"+k];});});
  onSnapshot(collection(db,"apps"),s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));
   $("kat").innerHTML=[...new Set(items.map(a=>a.cat).filter(Boolean))].map(c=>'<option value="'+esc(c)+'">').join("");
   renderList();
@@ -178,7 +180,7 @@ $("sp").onclick=async()=>{const d={};KEYS.forEach(([k])=>{d["t_"+k]=$("t_"+k).va
 $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.getAttribute("data-x"),ed=b.getAttribute("data-e");
- if(x&&confirm("Hapus aplikasi ini?")){await deleteDoc(doc(db,"apps",x));afterChange();}
+ if(x&&confirm("Hapus aplikasi ini?")){try{await deleteDoc(doc(db,"apps",x));afterChange();}catch(er){$("lmsg").textContent="Gagal menghapus ("+(er.code||er.message)+"). Pastikan akun ini admin dan koneksi stabil.";}}
  if(ed){const a=items.find(i=>i.id===ed);if(!a)return;editId=ed;$("ft").textContent="Ubah Aplikasi";$("tabf").textContent="Ubah Aplikasi";$("n").value=a.name||"";$("k").value=a.cat||"";iconData=(a.icon||"").startsWith("data:")?a.icon:"";oldIcon=iconData?"":(a.icon||"");prev();$("if").value="";$("u").value=a.url||"";$("ab").value=a.about||"";$("up").value=a.updated||"";$("vr").value=a.version||"";$("mo").value=a.minOs||"";$("sz").value=a.size||"";$("slg").value=a.slug?slug(a.slug):(effSlugs(items).get(ed)||"");slugTouched=true;$("seot").value=a.seoTitle||"";$("seod").value=a.seoDesc||"";$("act").checked=a.active!==false;slHint();$("msg").textContent="";showTab("tf");}};
 const reset=()=>{editId=null;iconData="";oldIcon="";prev();$("if").value="";$("ft").textContent="Tambah Aplikasi";$("tabf").textContent="Tambah Aplikasi";["n","k","u","ab","up","vr","mo","sz","slg","seot","seod"].forEach(i=>$(i).value="");$("act").checked=true;slugTouched=false;slHint();};
 $("cl").onclick=()=>{reset();$("msg").textContent="";showTab("tl");};
