@@ -73,8 +73,6 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 .box h2{margin:0 0 8px;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .box p{margin:0 0 12px;color:var(--muted);font-size:.9rem}
 .box .btn{display:inline-block;flex:none;padding:10px 22px}
-.allbox{text-align:center;margin:20px 0}
-.allbox .btn{display:inline-block;flex:none;padding:12px 30px;font-weight:900;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
 .stars{display:flex;gap:4px;color:var(--accent);font-size:1.5rem;line-height:1;margin-bottom:10px}
 .stars svg{width:26px;height:26px;fill:var(--accent);stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:16px 0 14px}
@@ -115,14 +113,15 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 #dlg .row .btn{padding:12px 8px;font-weight:900;text-transform:uppercase;border-radius:12px;letter-spacing:.04em}
 #dlg .row .btn.alt{background:#000;border-color:var(--accent);color:var(--accent)}
 
-/* Kartu informasi bergeser pada halaman utama */
-.feature-slider{position:relative;min-height:0;margin:16px 0 20px;padding:16px 24px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 80% 20%,#302508 0,transparent 48%),linear-gradient(135deg,#111 0%,#090909 100%);box-shadow:0 0 28px rgba(230,180,34,.12)}
-.feature-slide{display:block;max-width:620px}
-.feature-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.feature-list li{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:.95rem;font-weight:700;line-height:1.3}
-.feature-list .fi{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #5a4713;background:var(--chip);display:grid;place-items:center}
-.feature-list svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(min-width:700px){.feature-slider{min-height:0;padding:18px 30px}}
+/* Banner promo */
+.promo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:clamp(116px,22vw,190px);margin:16px 0 20px;padding:14px 16px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 86% 50%,rgba(246,211,101,.28) 0,transparent 58%),linear-gradient(115deg,#0a0a0a 0%,#171204 55%,#2a2006 100%);box-shadow:0 0 28px rgba(230,180,34,.14)}
+.promo-txt{min-width:0;display:grid;gap:10px}
+.promo h2{margin:0;font-size:clamp(1.05rem,4.2vw,2.2rem);line-height:1.1;font-weight:900;letter-spacing:.03em;text-transform:uppercase;background:linear-gradient(180deg,#fff6cf,#f6d365 50%,#e6b422);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.promo ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.promo li{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;border:1px solid #5a4713;border-radius:999px;background:rgba(0,0,0,.5);color:var(--ink);font-size:.66rem;font-weight:700;line-height:1.2;white-space:nowrap}
+.promo li svg{width:14px;height:14px;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+@media(min-width:700px){.promo{padding:20px 34px}.promo li{font-size:.85rem;padding:6px 14px 6px 10px}.promo li svg{width:16px;height:16px}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
@@ -143,19 +142,19 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
     </div>
   </header>
 
-  <section class="feature-slider" aria-label="Informasi Agen Aplikasi">
-    <article class="feature-slide is-active">
-      <ul class="feature-list">
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>Download aplikasi terbaru</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span>Tanpa iklan</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>Informasi lengkap aplikasi</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Grup komunitas</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></span>Saluran komunitas</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></span>Bonus pengguna baru</li>
-        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span>Penarikan instan</li>
+  <section class="promo" aria-label="Promo APK Gacor Terbaru">
+    <div class="promo-txt">
+      <h2>APK Gacor Terbaru</h2>
+      <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>Bonus harian</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Akses cepat</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Update mingguan</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>Cair instan</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 16v4h14v-4"/></svg>Unduh gratis</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h.01M12 9h.01M16 9h.01M8 13h.01M12 13h.01M16 13h.01"/><path d="m4 4 16 16"/></svg>Tanpa iklan</li>
       </ul>
+    </div>
 
-    </article>
   </section>
 
   <div class="tools" id="kategori">
@@ -172,7 +171,6 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
   <div class="more"><button class="btn alt" id="more" hidden>Muat lebih banyak</button></div>
   <p class="empty" id="empty" hidden>Tidak ada hasil. Coba kata kunci atau kategori lain.</p>
 
-  <div class="allbox"><a class="btn" id="allbtn" href="#katalog">Semua Aplikasi yang Tersedia</a></div>
 
 
   <section class="box" id="kepercayaan">
@@ -339,7 +337,7 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 <nav class="bn" aria-label="Navigasi utama">
   <a href="#beranda" data-s="beranda" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Beranda</a>
   <a href="#katalog" data-s="katalog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Semua Aplikasi</a>
-  <a href="#komunitas" data-s="komunitas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Komunitas</a>
+  <a href="#komunitas" data-s="komunitas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Hubungi Kami</a>
   <button type="button" id="bnt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Tentang</button>
 </nav>
 
@@ -386,7 +384,7 @@ function applyCard(x){["btnCard","mAbout","mFeat","mUpd","mVer","mMin","mSize","
  t("m_about",TX.mAbout);t("m_upd",TX.mUpd);t("m_ver",TX.mVer);t("m_min",TX.mMin);t("m_size",TX.mSize);t("du",TX.btnDl);t("dx",TX.btnClose);
  if(APPS.length)render();}
 function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\b/i.test(x.tagline.trim()))$("st").innerHTML=String(x.tagline).split("|").map(l=>"<span>"+esc(l.trim())+"</span>").join("");t("fh",x.siteName);t("fi",x.footerIntro);t("fd",x.disclaimer);t("fc",x.copyright);
- t("katalog",x.secCatalog);t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("allbtn",x.allBtn);t("jgt",x.btnGroup);t("jct",x.btnChannel);
+ t("katalog",x.secCatalog);t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.href=x.logo);}}
@@ -404,7 +402,6 @@ const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips
 [["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
 const post=o=>{try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};const track=id=>post({t:"download",id});
 const EM=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
-$("allbtn").addEventListener("click",e=>{e.preventDefault();cat="All";$("q").value="";limit=1e6;chips();render();$("katalog").scrollIntoView({behavior:"smooth"})});
 $("q").addEventListener("input",()=>{limit=PAGE;render()});
 $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;limit=PAGE;chips();render()}});
 $("more").addEventListener("click",()=>{limit+=PAGE;render()});
