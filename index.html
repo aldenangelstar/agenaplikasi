@@ -37,6 +37,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:1px solid #5a4713;background:var(--chip);color:var(--ink);padding:7px 14px;border-radius:999px;font:inherit;font-size:.88rem;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips .chip{font-size:.8rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
 .meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:.85rem;margin:6px 0 12px}
 .meta h2.sec{margin:0}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -51,7 +52,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .row{display:flex;gap:8px;margin-top:auto}
 .empty{text-align:center;color:var(--muted);padding:40px 0}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:520px;width:calc(100% - 32px)}dialog::backdrop{background:rgba(0,0,0,.5)}dialog h2{margin:0 0 2px}dialog h3{font-size:.95rem;margin:16px 0 4px}dialog .row{margin-top:16px}
-footer{margin-top:40px;color:var(--muted);font-size:.85rem;line-height:1.6}footer .fb{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:var(--accent-ink);border-radius:18px;padding:20px;margin-bottom:20px}footer .fb .logo{background:var(--accent-ink);color:var(--accent);width:52px;height:52px;font-size:24px}footer h2{margin:0 0 4px;font-size:1.2rem;color:inherit}footer .fb p{margin:0;color:inherit;max-width:none}footer p{margin:0 0 12px;max-width:720px}footer .cp{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:.8rem}
+footer{margin-top:40px;color:var(--muted);font-size:.85rem;line-height:1.6}footer .fb{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:var(--accent-ink);border-radius:18px;padding:20px;margin-bottom:20px}footer .fb .logo{background:var(--accent-ink);color:var(--accent);width:52px;height:52px;font-size:24px}footer h2{margin:0 0 4px;font-size:1.2rem;color:inherit;font-weight:900;letter-spacing:.06em;text-transform:uppercase}footer .fb p{margin:0;color:inherit;max-width:none}footer p{margin:0 0 12px;max-width:720px}footer .cp{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:.8rem}
 .nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
 #idlg{max-height:85vh;overflow:auto}
 #idlg h2{margin:0 0 10px;color:var(--accent)}
@@ -83,7 +84,8 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 .infogrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:visible;margin:0;padding:0}
 .infogrid .chip{border-radius:12px;padding:13px 14px;text-align:left;display:flex;justify-content:space-between;align-items:center}
 .infogrid .chip::after{content:"›";color:var(--accent);font-size:1.2rem;line-height:1}
-.box .join{margin:0;display:flex;gap:8px}.box .join .btn{flex:1;text-align:center}
+.box .join{margin:0;display:flex;gap:8px}.box .join .btn{flex:1;text-align:center;font-weight:900;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.box .join .btn svg{width:20px;height:20px;flex:none}
 .bn{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:rgba(10,10,10,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .bn a,.bn button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;background:none;border:0;color:var(--muted);font:inherit;font-size:.66rem;white-space:nowrap;border-radius:0;text-decoration:none;cursor:pointer}
 #st span{display:block}
@@ -116,10 +118,11 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 /* Kartu informasi bergeser pada halaman utama */
 .feature-slider{position:relative;min-height:0;margin:16px 0 20px;padding:16px 24px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 80% 20%,#302508 0,transparent 48%),linear-gradient(135deg,#111 0%,#090909 100%);box-shadow:0 0 28px rgba(230,180,34,.12)}
 .feature-slide{display:block;max-width:620px}
-.feature-kicker{display:inline-flex;margin-bottom:14px;padding:5px 12px;border-radius:999px;background:linear-gradient(135deg,#f6d365,#e6b422);color:#090909;font-size:.78rem;font-weight:800}
-.feature-slide h2{margin:0 0 10px;font-size:clamp(1.35rem,5vw,2rem);line-height:1.2;font-weight:900;letter-spacing:-.025em}
-.feature-slide p{margin:0;color:var(--muted);font-size:.95rem;max-width:520px}
-@media(min-width:700px){.feature-slider{min-height:0;padding:18px 30px}.feature-slide p{font-size:1.05rem}}
+.feature-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.feature-list li{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:.95rem;font-weight:700;line-height:1.3}
+.feature-list .fi{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid #5a4713;background:var(--chip);display:grid;place-items:center}
+.feature-list svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px){.feature-slider{min-height:0;padding:18px 30px}}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
@@ -142,8 +145,15 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 
   <section class="feature-slider" aria-label="Informasi Agen Aplikasi">
     <article class="feature-slide is-active">
-      <span class="feature-kicker">Akses cepat dan mudah</span>
-      <h2>Temukan semua aplikasi dan game versi terbaru hari ini</h2>
+      <ul class="feature-list">
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>Download aplikasi terbaru</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span>Tanpa iklan</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>Informasi lengkap aplikasi</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Grup komunitas</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg></span>Saluran komunitas</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg></span>Bonus pengguna baru</li>
+        <li><span class="fi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg></span>Penarikan instan</li>
+      </ul>
 
     </article>
   </section>
@@ -190,7 +200,7 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
   <section class="box" id="komunitas">
     <h2 id="sk">Bergabung dengan Komunitas</h2>
     <p id="skp">Terhubung bersama komunitas untuk berbagi pengalaman, memberikan ulasan, bertukar informasi, dan menemukan rekomendasi aplikasi serta game menarik. Nikmati kesempatan untuk berdiskusi, menyampaikan saran, membantu pengguna lain, dan mengikuti informasi terbaru bersama anggota komunitas. Setiap kontribusi anda turut membangun lingkungan berbagi informasi yang lebih aktif, informatif, dan bermanfaat.</p>
-    <div class="join"><a class="btn alt" id="jg" href="#" target="_blank" rel="noopener noreferrer" hidden>Whatsapp</a><a class="btn" id="jc" href="#" target="_blank" rel="noopener noreferrer" hidden>Telegram</a></div>
+    <div class="join"><a class="btn alt" id="jg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jgt">Whatsapp</span></a><a class="btn" id="jc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jct">Telegram</span></a></div>
   </section>
 
   <footer><div class="fb"><div><h2 id="fh">Agen Aplikasi</h2><p id="fi">Agen Aplikasi menyediakan berbagai pilihan aplikasi dan game dengan informasi lengkap, ulasan komunitas, rekomendasi, serta tautan unduh dari sumber terpercaya untuk membantu anda menemukan aplikasi sesuai kebutuhan.</p></div></div><p id="fd">Disclaimer: Agen Aplikasi merupakan layanan penyedia informasi aplikasi dan game, ulasan komunitas, serta tautan unduh dari sumber terpercaya yang telah melalui proses riset dan peninjauan. Kami tidak berafiliasi dengan pengembang maupun pemilik aplikasi yang tercantum. Seluruh merek dan hak cipta tetap menjadi milik masing-masing pemiliknya. Pengguna bertanggung jawab untuk memeriksa keamanan dan ketentuan aplikasi sebelum mengunduh atau menginstalnya.</p><p class="cp" id="fc">© 2026 Agen Aplikasi. Hak cipta dilindungi.</p></footer>
@@ -376,7 +386,7 @@ function applyCard(x){["btnCard","mAbout","mFeat","mUpd","mVer","mMin","mSize","
  t("m_about",TX.mAbout);t("m_upd",TX.mUpd);t("m_ver",TX.mVer);t("m_min",TX.mMin);t("m_size",TX.mSize);t("du",TX.btnDl);t("dx",TX.btnClose);
  if(APPS.length)render();}
 function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\b/i.test(x.tagline.trim()))$("st").innerHTML=String(x.tagline).split("|").map(l=>"<span>"+esc(l.trim())+"</span>").join("");t("fh",x.siteName);t("fi",x.footerIntro);t("fd",x.disclaimer);t("fc",x.copyright);
- t("katalog",x.secCatalog);t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("allbtn",x.allBtn);t("jg",x.btnGroup);t("jc",x.btnChannel);
+ t("katalog",x.secCatalog);t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("allbtn",x.allBtn);t("jgt",x.btnGroup);t("jct",x.btnChannel);
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.href=x.logo);}}
