@@ -3,7 +3,7 @@ const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
 const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
-const HOME_COUNT = 1e6;
+const HOME_PAGE_SIZE = 24;
 const HOME_TITLE = "Agen Aplikasi";
 const APPS_KEY = "https://cache.local/apps-v3";
 const BACKUP_KEY = "https://cache.local/apps-backup-v3";
@@ -163,11 +163,11 @@ async function home(request, env, ctx) {
   const ld = {
     "@context": "https://schema.org",
     "@type": "ItemList", "name": "Daftar Aplikasi", "numberOfItems": apps.length,
-    "itemListElement": apps.map((a, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/${a.slug}`, "name": a.name }))
+    "itemListElement": apps.slice(0, HOME_PAGE_SIZE).map((a, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/${a.slug}`, "name": a.name }))
   };
 
   return finish(new HTMLRewriter()
-    .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true }); } })
+    .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_PAGE_SIZE).map(card).join(""), { html: true }); } })
     .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true }); } })
     .transform(res));
 }
