@@ -362,7 +362,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const LS={g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){try{localStorage.removeItem(k)}catch(_){}}}};
 const PAGE=24;
 const TX={btnCard:"Unduh",mAbout:"Tentang Aplikasi",mFeat:"Fitur dan Keunggulan",mUpd:"Diperbarui",mVer:"Versi",mMin:"Minimum",mSize:"Ukuran",btnDl:"Unduh",btnClose:"Tutup"};
-let APPS=[],SEARCH=[],cat="All",limit=PAGE,loaded=false,searchTimer=0;
+let APPS=[],cat="All",limit=PAGE,loaded=false;
 const GP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 const hv=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ico=(a,lz)=>{const i=String(a.icon||"");return i.startsWith("data:image/")||i==="img"?'<img src="/icon/'+encodeURIComponent(a.id)+(a.iv||i.startsWith("data:image/")?'?v='+(a.iv||hv(i)):'')+'" alt="Ikon '+esc(a.name||"")+'" width="72" height="72"'+(lz?' loading="lazy"':'')+' decoding="async" onerror="this.replaceWith(document.createTextNode(\'📱\'))">':esc(i||"📱")};
@@ -376,10 +376,9 @@ function chips(){const cs=["All"];APPS.forEach(a=>{if(a.cat&&!cs.includes(a.cat)
 function render(){
  if(!APPS.length&&!loaded)return;
  const q=$("q").value.trim().toLowerCase();
- const list=APPS.filter((a,i)=>(cat==="All"||a.cat===cat)&&(!q||SEARCH[i].includes(q)));
+ const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
  $("grid").innerHTML=list.slice(0,limit).map((a,i)=>'<article class="card"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
  $("empty").hidden=list.length>0;$("more").hidden=list.length<=limit;}
-function indexApps(){SEARCH=APPS.map(a=>((a.name||"")+" "+(a.desc||"")).toLowerCase());}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
 function stars(n){n=Math.max(0,Math.min(5,Math.round((n||0)*2)/2));let h="";for(let i=1;i<=5;i++){const f=n>=i?"var(--accent)":n>=i-.5?"url(#hs)":"none";h+='<svg viewBox="0 0 24 24">'+(n===i-.5?'<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>':"")+'<path fill="'+f+'" d="'+SP+'"/></svg>'}$("stars").innerHTML=h}
 const t=(i,v)=>{const e=$(i);if(v&&e)e.textContent=v};
@@ -388,7 +387,7 @@ function applyCard(x){["btnCard","mAbout","mFeat","mUpd","mVer","mMin","mSize","
  t("m_about",TX.mAbout);t("m_upd",TX.mUpd);t("m_ver",TX.mVer);t("m_min",TX.mMin);t("m_size",TX.mSize);t("du",TX.btnDl);t("dx",TX.btnClose);
  if(APPS.length)render();}
 function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\b/i.test(x.tagline.trim()))$("st").innerHTML=String(x.tagline).split("|").map(l=>"<span>"+esc(l.trim())+"</span>").join("");t("fh",x.siteName);t("fi",x.footerIntro);t("fd",x.disclaimer);t("fc",x.copyright);
- t("katalog",x.secCatalog);t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
+ t("katalog",x.secCatalog);if(x.allBtn){const nav=document.querySelector('.bn [data-s="katalog"]');if(nav&&nav.lastChild)nav.lastChild.textContent=x.allBtn;}t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.href=x.logo);}}
@@ -400,30 +399,52 @@ const fmt=(tx,faq)=>{const L=esc(tx||"").split("\n");let h="",ul=false,p=[],open
   if(l.startsWith("## ")){fp();fu();if(faq){if(open)h+="</details>";h+="<details><summary>"+lk(l.slice(3))+"</summary>";open=true}else h+="<h3>"+lk(l.slice(3))+"</h3>";return}
   if(l.startsWith("- ")){fp();if(!ul){h+="<ul>";ul=true}h+="<li>"+lk(l.slice(2))+"</li>";return}
   fu();p.push(l)});fp();fu();if(open)h+="</details>";return h};
-const PAGE_IDS=["about","download","install","privacy","faq","reviews"];
-const DEFAULT_PAGES=Object.fromEntries(PAGE_IDS.map(k=>[k,{title:document.querySelector('.nav [data-i="'+k+'"]').textContent,html:$("i-"+k).innerHTML}]));
-function applyPages(x){PAGE_IDS.forEach(k=>{const b=document.querySelector('.nav [data-i="'+k+'"]'),e=$("i-"+k),title=x["t_"+k]||DEFAULT_PAGES[k].title;const body=String(x["b_"+k]||"").trim();b.textContent=title;
- if(!body){e.innerHTML=DEFAULT_PAGES[k].html;return}
- let ti=title;const m=body.match(/^#[ \t]+([^\n]+)\n?/);if(m){ti=m[1].trim();e.innerHTML="<h2>"+esc(ti)+"</h2>"+fmt(body.slice(m[0].length).trim(),k==="faq");return}
- e.innerHTML="<h2>"+esc(ti)+"</h2>"+fmt(body,k==="faq");});}
+function applyPages(x){["about","download","install","privacy","faq","reviews"].forEach(k=>{const b=document.querySelector('.nav [data-i="'+k+'"]'),e=$("i-"+k);if(x["t_"+k])b.textContent=x["t_"+k];let body=(x["b_"+k]||"").trim(),ti=x["t_"+k]||b.textContent;const m=body.match(/^#[ \t]+([^\n]+)\n?/);if(m){ti=m[1].trim();body=body.slice(m[0].length).trim()}if(body)e.innerHTML="<h2>"+esc(ti)+"</h2>"+fmt(body,k==="faq");});}
 /* tampilkan data tersimpan di perangkat lebih dulu */
-const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);indexApps();chips();render();}
+const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips();render();}
 [["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
 const post=o=>{try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};const track=id=>post({t:"download",id});
 const EM=/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
-$("q").addEventListener("input",()=>{limit=PAGE;clearTimeout(searchTimer);searchTimer=setTimeout(render,150)});
-$("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){clearTimeout(searchTimer);cat=c;limit=PAGE;chips();render()}});
+$("q").addEventListener("input",()=>{limit=PAGE;render()});
+$("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;limit=PAGE;chips();render()}});
 $("more").addEventListener("click",()=>{limit+=PAGE;render()});
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false));
-const apiP=fetch("/api/apps",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
- if(Array.isArray(j)){APPS=sortA(j);indexApps();loaded=true;LS.s("aa_apps2",APPS);chips();render();return true}
- return false
-});
+let appsSignature="",siteSignature="";
+function refreshApps(){
+ return fetch("/api/apps",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!Array.isArray(j))return false;
+  const signature=JSON.stringify(j);
+  loaded=true;
+  if(signature!==appsSignature){appsSignature=signature;APPS=sortA(j);LS.s("aa_apps2",APPS);chips();render();}
+  return true;
+ }).catch(()=>false);
+}
+function refreshSite(){
+ return fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+  if(!j)return false;
+  const signature=JSON.stringify(j);
+  if(signature===siteSignature)return true;
+  siteSignature=signature;
+  const l=j.links||{},st=j.site||{},pg=j.pages||{};
+  LS.s("aa_links2",l);applyLinks(l);LS.s("aa_site2",st);applySite(st);LS.s("aa_pages2",pg);applyPages(pg);
+  return true;
+ }).catch(()=>false);
+}
+refreshApps();
+refreshSite();
 (async function boot(){
- fetch("/api/site").then(r=>r.ok?r.json():null).then(j=>{if(!j)return;const l=j.links||{},st=j.site||{},pg=j.pages||{};
-  LS.s("aa_links2",l);applyLinks(l);LS.s("aa_site2",st);applySite(st);LS.s("aa_pages2",pg);applyPages(pg)}).catch(()=>{});
  try{if(!sessionStorage.getItem("aa_v")){sessionStorage.setItem("aa_v","1");setTimeout(()=>post({t:"visit"}),3000)}}catch(e){}
 })();
+/* Tab yang masih terbuka ikut menyegarkan data admin; Cache API Worker membatasi pembacaan Firestore. */
+let publicRefreshBusy=false;
+async function refreshPublic(){
+ if(publicRefreshBusy||document.visibilityState!=="visible")return;
+ publicRefreshBusy=true;
+ try{await Promise.all([refreshSite(),refreshApps()]);}finally{publicRefreshBusy=false;}
+}
+setInterval(refreshPublic,15000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshPublic();});
+addEventListener("storage",e=>{if(e.key==="aa_public_refresh")refreshPublic();});
 })();
 </script>
 
