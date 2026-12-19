@@ -109,7 +109,7 @@ const slHint=()=>{const v=slug($("slg").value);$("slp").textContent=v||"slug";$(
 async function purge(){try{const t=await auth.currentUser.getIdToken();const r=await fetch("/api/purge",{method:"POST",headers:{Authorization:"Bearer "+t},cache:"no-store"});const j=await r.json().catch(()=>({}));return r.ok&&j.ok;}catch(e){return false;}}
 async function afterChange(){dirty.lmsg=0;$("lmsg").textContent="Tersimpan "+jam()+". Memperbarui cache halaman publik...";const ok=await purge();$("lmsg").textContent="Tersimpan "+jam()+(ok?". Cache Worker di server yang melayani panel ini sudah dibersihkan. Server lain memperbarui otomatis paling lama 5 menit.":". Halaman publik dan sitemap diperbarui otomatis paling lama 5 menit (pembersihan cache tidak berhasil).");}
 const dirty={},jam=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
-const saved=m=>{dirty[m]=0;$(m).textContent="Tersimpan "+jam();purge();};
+const saved=async m=>{dirty[m]=0;const status=$(m);status.textContent="Tersimpan "+jam()+". Memperbarui cache halaman publik...";const ok=await purge();status.textContent="Tersimpan "+jam()+(ok?". Cache Worker di lokasi ini sudah dibersihkan; lokasi lain memperbarui otomatis paling lama 5 menit.":". Cache publik belum berhasil dibersihkan; periksa aturan Firestore atau coba simpan ulang.");};
 const CARDIDS=["h_bcard","h_mabout","h_mfeat","h_mupd","h_mver","h_mmin","h_msize","h_bdl","h_bclose"];
 const mark=e=>{const id=e.target.id||"";let m=null;if(["sn","st","fi","fd","fc","lf"].includes(id))m="sm";else if(id==="lc"||id==="lg")m="lm";else if(CARDIDS.includes(id))m="cm";else if(id.startsWith("h_"))m="hm";else if(/^[tb]_/.test(id))m="pm";if(m){dirty[m]=1;$(m).textContent="Belum disimpan. Tekan tombol simpan.";}};
 $("panel").addEventListener("input",mark);$("panel").addEventListener("change",mark);
@@ -160,21 +160,21 @@ $("if").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{iconData=a
 $("ins").onclick=()=>{const t=$("ab");const v=t.value.replace(/\s+$/,"");t.value=(v?v+"\n\n":"")+"Fitur dan Keunggulan:\n* \n* \n* ";t.focus();};
 $("df").onclick=()=>{$("sn").value=DEF.siteName;$("st").value=DEF.tagline;$("fi").value=DEF.footerIntro;$("fd").value=DEF.disclaimer;$("fc").value=DEF.copyright;$("sm").textContent="Teks bawaan dimuat. Tekan Simpan pengaturan situs.";};
 $("ss").onclick=async()=>{const d={siteName:$("sn").value.trim(),tagline:$("st").value.trim(),footerIntro:$("fi").value.trim(),disclaimer:$("fd").value.trim(),copyright:$("fc").value.trim(),logo:logoData};
- try{await setDoc(doc(db,"settings","site"),d,{merge:true});saved("sm");}catch(e){$("sm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
+ try{await setDoc(doc(db,"settings","site"),d,{merge:true});await saved("sm");}catch(e){$("sm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
 $("sh").onclick=async()=>{const d={};HF.forEach(([k,i])=>{d[k]=$(i).value.trim();});d.stars=Number($("h_stars").value);
- try{await setDoc(doc(db,"settings","site"),d,{merge:true});saved("hm");}catch(e){$("hm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
+ try{await setDoc(doc(db,"settings","site"),d,{merge:true});await saved("hm");}catch(e){$("hm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
 $("hd").onclick=()=>{HF.forEach(([k,i])=>{$(i).value=HD[k];});$("h_stars").value=HD.stars;$("hm").textContent="Teks bawaan dimuat. Tekan Simpan tampilan beranda.";};
 $("sc").onclick=async()=>{const d={};CF.forEach(([k,i])=>{d[k]=$(i).value.trim();});
- try{await setDoc(doc(db,"settings","site"),d,{merge:true});saved("cm");}catch(e){$("cm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
+ try{await setDoc(doc(db,"settings","site"),d,{merge:true});await saved("cm");}catch(e){$("cm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
 $("cd").onclick=()=>{CF.forEach(([k,i])=>{$(i).value=HD[k];});$("cm").textContent="Teks bawaan dimuat. Tekan Simpan kartu & jendela.";};
 $("sl").onclick=async()=>{const c=$("lc").value.trim(),g=$("lg").value.trim();
  if((c&&!/^https:\/\//.test(c))||(g&&!/^https:\/\//.test(g))){$("lm").textContent="Link harus diawali https://";return;}
- try{await setDoc(doc(db,"settings","links"),{community:c,group:g});saved("lm");}catch(e){$("lm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
+ try{await setDoc(doc(db,"settings","links"),{community:c,group:g});await saved("lm");}catch(e){$("lm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
 const tx=el=>[...el.childNodes].map(n=>n.nodeType===3?n.textContent:n.tagName==="A"?"["+n.textContent+"]("+n.getAttribute("href")+")":n.textContent).join("").replace(/\s+/g," ").trim();
 const conv=sec=>{const o=[];[...sec.children].forEach(c=>{const g=c.tagName;if(g==="H2")o.push("# "+tx(c));else if(g==="H3")o.push("## "+tx(c));else if(g==="P")o.push(tx(c));else if(g==="UL")o.push([...c.children].map(li=>"- "+tx(li)).join("\n"));else if(c.classList.contains("st"))o.push("## "+c.querySelector("b").textContent+"\n"+c.querySelector("span").textContent);else if(g==="DETAILS")o.push("## "+c.querySelector("summary").textContent+"\n"+tx(c.querySelector("p")));});return o.join("\n\n");};
 $("ld").onclick=()=>{KEYS.forEach(([k])=>{if(!$("t_"+k).value.trim())$("t_"+k).value=PAGE_DEFAULTS["t_"+k];if(!$("b_"+k).value.trim())$("b_"+k).value=PAGE_DEFAULTS["b_"+k];});$("pm").textContent="Teks bawaan dimuat. Periksa lalu tekan Simpan menu navigasi.";};
 $("sp").onclick=async()=>{const d={};KEYS.forEach(([k])=>{d["t_"+k]=$("t_"+k).value.trim();d["b_"+k]=$("b_"+k).value.trim();});
- try{await setDoc(doc(db,"settings","pages"),d);saved("pm");}catch(e){$("pm").textContent="Gagal menyimpan. Periksa aturan Firestore (settings/pages).";}};
+ try{await setDoc(doc(db,"settings","pages"),d);await saved("pm");}catch(e){$("pm").textContent="Gagal menyimpan. Periksa aturan Firestore (settings/pages).";}};
 $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.getAttribute("data-x"),ed=b.getAttribute("data-e");
