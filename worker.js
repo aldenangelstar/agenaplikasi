@@ -260,13 +260,13 @@ const starsHtml = n => {
   }
   return h;
 };
-const DEFAULT_REVIEW = "Agen Aplikasi menyajikan ulasan aplikasi dan game berdasarkan riset dan penelusuran informasi dari berbagai sumber yang relevan. Setiap ulasan disusun dengan mempertimbangkan informasi mengenai fitur, fungsi, keunggulan, serta karakteristik masing-masing aplikasi dan game. Kami juga terbuka terhadap masukan, pendapat, dan pengalaman pengguna dari komunitas sebagai bahan pertimbangan untuk melengkapi dan meningkatkan kualitas informasi. Dengan demikian, pengunjung dapat memperoleh gambaran yang lebih jelas sebelum mengunduh aplikasi atau game sesuai kebutuhan.";
+const DEFAULT_REVIEW = "Agen Aplikasi menyajikan informasi dan ulasan seputar APK gacor, aplikasi hiburan, serta game pilihan. Pembahasan mencakup informasi aplikasi, kategori, fitur, versi, ukuran file, kompatibilitas perangkat, tampilan, dan pembaruan. Setiap konten disusun melalui riset dan peninjauan informasi yang tersedia. Masukan dari member komunitas dapat menjadi referensi tambahan bagi pengunjung.";
 function reviewBox(S) {
   const n = S.stars !== undefined && S.stars !== null && S.stars !== "" ? Number(S.stars) : 4.5;
   const hasStat = "statNum" in S;
   const num = hasStat ? S.statNum : "37.252";
   const stat = num ? `<div class="stats"><div><b>${esc(num)}</b><small>${esc(S.statLabel || "Member Komunitas")}</small></div></div>` : "";
-  return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi dan Game")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
+  return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
 }
 
 function standalonePage(apps, a, sd) {
