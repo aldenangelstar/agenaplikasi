@@ -28,14 +28,14 @@ const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
-/* Pengambilan data tahan terhadap cache rusak/gagal. Firestore tetap menjadi sumber utama. */
+/* Firestore adalah sumber utama. Cache hanya akselerator dan tidak boleh memblokir pembacaan data. */
 const inflight = new Map();
 const cacheVersion = async ctx => {
   try {
     const sd = await getSiteCached(ctx);
     return String((sd && sd.site && sd.site.cachePurgedAt) || 0);
   } catch (e) {
-    console.error("[apps] cacheVersion/site settings gagal:", e && e.message || e);
+    console.error("[apps] cacheVersion gagal:", e && e.stack || e);
     return "0";
   }
 };
@@ -46,14 +46,13 @@ const refreshApps = (ctx, ver) => {
   }
   return inflight.get(ver);
 };
-
-async function readJsonCache(cache, key) {
+async function readCacheJson(cache, key) {
   try {
     const hit = await cache.match(new Request(key));
     if (!hit) return null;
     try { return await hit.json(); }
     catch (e) {
-      console.error("[apps] JSON cache rusak, menghapus:", key, e && e.message || e);
+      console.error("[apps] cache JSON tidak valid:", key, e && e.message || e);
       try { await cache.delete(new Request(key)); } catch (_) {}
       return null;
     }
@@ -62,15 +61,14 @@ async function readJsonCache(cache, key) {
     return null;
   }
 }
-
-function putCache(ctx, cache, key, value, maxAge) {
+function writeCache(ctx, cache, key, value, maxAge) {
   const task = Promise.resolve().then(() => cache.put(
     new Request(key),
     new Response(JSON.stringify(value), {
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + maxAge }
     })
-  )).catch(e => console.error("[apps] cache.put gagal:", key, e && e.message || e));
-  try { ctx.waitUntil(task); } catch (e) { /* cache hanya optimasi; jangan gagalkan respons */ }
+  )).catch(e => console.error("[apps] cache.put gagal:", key, e && e.stack || e));
+  try { ctx.waitUntil(task); } catch (e) { /* cache bukan syarat keberhasilan respons */ }
 }
 
 async function getApps(ctx) {
@@ -78,18 +76,17 @@ async function getApps(ctx) {
   const ver = await cacheVersion(ctx);
   const key = APPS_KEY + "/" + ver;
 
-  /* Cache hanya akselerator. Cache miss/rusak/gagal tidak boleh menghentikan pengambilan Firestore. */
-  const hit = await readJsonCache(cache, key);
+  const hit = await readCacheJson(cache, key);
   if (Array.isArray(hit)) return hit;
 
-  const backup = await readJsonCache(cache, BACKUP_KEY);
+  const backup = await readCacheJson(cache, BACKUP_KEY);
   try {
     const apps = await refreshApps(ctx, ver);
     return apps;
   } catch (e) {
-    console.error("[apps] pengambilan Firestore gagal:", e && e.stack || e);
+    console.error("[apps] Firestore gagal dimuat:", e && e.stack || e);
     if (backup && Array.isArray(backup.apps) && backup.apps.length) {
-      console.error("[apps] menggunakan backup terakhir; versi backup:", backup.ver);
+      console.warn("[apps] memakai backup cache terakhir:", backup.apps.length, "aplikasi");
       return backup.apps;
     }
     throw e;
@@ -106,52 +103,40 @@ async function loadApps(ctx, ver) {
       u.searchParams.set("pageSize", "300");
       for (const f of fields) u.searchParams.append("mask.fieldPaths", f);
       if (token) u.searchParams.set("pageToken", token);
-
       let r, lastError;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           r = await fetch(u.toString(), { headers: { "Accept": "application/json" } });
           if (r.ok) break;
-          const status = r.status;
-          const detail = (await r.text().catch(() => "")).slice(0, 500);
-          lastError = new Error("Firestore list apps HTTP " + status + (detail ? ": " + detail : ""));
-          if (![429, 500, 502, 503, 504].includes(status) || attempt === 3) throw lastError;
+          const detail = (await r.text().catch(() => "")).slice(0, 300);
+          lastError = new Error("Firestore HTTP " + r.status + (detail ? ": " + detail : ""));
+          if (![429, 500, 502, 503, 504].includes(r.status) || attempt === 3) throw lastError;
         } catch (e) {
           lastError = e;
-          if (attempt === 3 || (e && /^Firestore list apps HTTP /.test(e.message || "") && !/HTTP (429|500|502|503|504)/.test(e.message || ""))) {
-            throw new Error("Firestore request gagal: " + (e && e.message || e));
-          }
+          if (attempt === 3 || (e && /^Firestore HTTP /.test(e.message || "") && !/HTTP (429|500|502|503|504)/.test(e.message || ""))) throw e;
         }
-        await new Promise(resolve => setTimeout(resolve, 200 * attempt));
+        await new Promise(resolve => setTimeout(resolve, attempt * 250));
       }
-      if (!r || !r.ok) throw new Error("Firestore request gagal: " + (lastError && lastError.message || "unknown error"));
-      let j;
-      try { j = await r.json(); }
-      catch (e) { throw new Error("Firestore returned invalid JSON: " + (e && e.message || e)); }
+      if (!r || !r.ok) throw lastError || new Error("Firestore request gagal");
+      const j = await r.json();
       docs = docs.concat(j.documents || []);
       token = j.nextPageToken || "";
     } while (token);
     return docs;
   };
-
-  /* Ambil metadata terlebih dahulu; ikon besar hanya diambil untuk dokumen lama yang belum dimigrasi. */
+  /* Ikon tidak diambil di daftar (hemat egress). Dokumen yang belum dimigrasi admin (belum punya hasIcon) mengambil ulang dengan ikon. */
   const META = FIELDS.filter(f => f !== "icon").concat(["hasIcon", "iconVer", "iconText"]);
   let docs = await listDocs(META);
-  if (docs.some(d => !(d.fields && d.fields.hasIcon))) {
-    docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText"]));
-  }
+  if (docs.some(d => !(d.fields && d.fields.hasIcon))) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText"]));
 
   const apps = docs.map(d => {
     const o = { id: d.name.split("/").pop() };
-    for (const k in (d.fields || {})) {
+    for (const k in d.fields) {
       const v = d.fields[k];
-      o[k] = v.stringValue !== undefined ? v.stringValue
-        : v.integerValue !== undefined ? Number(v.integerValue)
-        : v.doubleValue !== undefined ? Number(v.doubleValue)
-        : v.booleanValue !== undefined ? v.booleanValue
-        : v.nullValue !== undefined ? null : "";
+      const decoded = fromValue(v);
+      o[k] = decoded === null || decoded === undefined ? "" : decoded;
     }
-    if (o.hasIcon === undefined) {
+    if (o.hasIcon === undefined) { /* data lama: ikon masih ada di dokumen */
       o.img = /^data:image\/(png|jpeg|webp|gif);base64,/.test(o.icon || "");
       o.iv = o.img ? hv(o.icon) : "";
       o.emoji = o.img ? "" : String(o.icon || "");
@@ -163,26 +148,36 @@ async function loadApps(ctx, ver) {
     delete o.icon;
     return o;
   })
+    /* aplikasi dengan active === false dianggap nonaktif: tidak tampil, tidak masuk sitemap, URL = 404 */
     .filter(a => a.name && a.active !== false)
     .sort((x, y) => String(x.name).localeCompare(String(y.name)) || x.id.localeCompare(y.id));
 
-  /* Slug manual diprioritaskan; slug otomatis dibuat unik dan tetap konsisten. */
+  /* Slug admin dibaca langsung dari field Firestore "slug".
+     Slug manual diprioritaskan; hanya dinormalisasi untuk URL dan dibuat unik bila bentrok. */
   const seen = new Set(RESERVED);
-  const sfx = a => "-" + a.id.slice(0, 4).toLowerCase();
-  apps.forEach(a => { a._s = a.slug ? slugify(a.slug) : ""; });
-  [true, false].forEach(explicit => apps.forEach(a => {
-    if (!!a._s !== explicit) return;
-    let slug = a._s || slugify(a.name);
-    if (seen.has(slug)) slug += sfx(a);
-    seen.add(slug);
-    a.slug = slug;
-  }));
-  apps.forEach(a => { delete a._s; });
+  const makeUniqueSlug = (base, id) => {
+    let candidate = base || "app";
+    if (seen.has(candidate)) candidate = candidate + "-" + String(id || "").slice(0, 6).toLowerCase();
+    let n = 2;
+    while (seen.has(candidate)) candidate = base + "-" + (n++);
+    seen.add(candidate);
+    return candidate;
+  };
+  apps.forEach(a => {
+    a._adminSlug = typeof a.slug === "string" ? a.slug.trim() : "";
+  });
+  /* Pertama pertahankan semua slug yang ditentukan admin, baru buat slug otomatis untuk sisanya. */
+  for (const a of apps) {
+    if (a._adminSlug) a.slug = makeUniqueSlug(slugify(a._adminSlug), a.id);
+  }
+  for (const a of apps) {
+    if (!a._adminSlug) a.slug = makeUniqueSlug(slugify(a.name), a.id);
+    delete a._adminSlug;
+  }
 
-  /* Cache ditulis di latar belakang; kegagalan cache tidak membatalkan data Firestore yang sudah didapat. */
-  putCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
-  putCache(ctx, cache, BACKUP_KEY, { ver, apps }, 604800);
-  console.log("[apps] Firestore berhasil dimuat:", apps.length, "aplikasi; versi cache:", ver);
+  writeCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
+  writeCache(ctx, cache, BACKUP_KEY, { ver, apps }, 604800);
+  console.log("[apps] Firestore berhasil dimuat:", apps.length, "aplikasi; slug admin terbaca:", apps.filter(a => a.slug).length);
   return apps;
 }
 
@@ -617,10 +612,7 @@ export default {
     } catch (e) {
       console.error("[worker] request gagal:", request.method, p, e && e.stack || e);
       if (p === "/") return env.ASSETS.fetch(request);
-      return new Response("Layanan sementara tidak tersedia", {
-        status: 503,
-        headers: { "Retry-After": "60", "Cache-Control": "no-store" }
-      });
+      return new Response("Layanan sementara tidak tersedia", { status: 503, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
     }
 
     const r = await env.ASSETS.fetch(request);
