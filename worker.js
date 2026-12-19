@@ -176,35 +176,43 @@ async function home(request, env, ctx) {
    Judul dan deskripsi dibuat dari data tiap aplikasi (nama, versi, ukuran, Android, kalimat pembuka deskripsi),
    jadi setiap halaman berbeda. Kalau admin mengisi seoTitle / seoDesc, isian admin yang dipakai. */
 const leadLine = a => {
-  const lines = String(a.about || "").split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
-  return lines.find(x => x.length >= 25 && !/^[*\-\u2022]/.test(x) && !/^fitur\s+(dan|&)\s+keunggulan/i.test(x)) || "";
+  /* Ambil paragraf pengantar dari kolom Tentang Aplikasi saja.
+     Judul bagian dan daftar fitur tidak dijadikan deskripsi SEO. */
+  const blocks = String(a.about || "").replace(/\r/g, "").split(/\n\s*\n/);
+  for (const block of blocks) {
+    const lines = block.split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
+    const prose = lines.filter(l => l && !/^#{1,6}\s/.test(l) && !/^[*\-\u2022]/.test(l)
+      && !/^fitur\s+(dan|&)\s+keunggulan:?$/i.test(l));
+    const text = prose.join(" ").trim();
+    if (text.length >= 1) return text;
+  }
+  return "";
 };
 
 function autoTitle(a) {
-  const tail = ` \u2013 Informasi dan Unduh | ${HOME_TITLE}`;
-  const name = String(a.name);
-  const v = a.version ? (/^\d/.test(a.version) ? "v" + a.version : a.version) : "";
-  const withV = v ? `${name} ${v}${tail}` : "";
-  return withV && withV.length <= 70 ? withV : name + tail;
+  return `${String(a.name || "").trim()} - Download APK`;
 }
 
-const osLabel = a => a.minOs ? (/^android/i.test(a.minOs) ? a.minOs : "Android " + a.minOs) : "";
-
 function autoDesc(a) {
-  const spec = [a.version && "versi " + a.version, a.size && "ukuran " + a.size, osLabel(a)].filter(Boolean).join(", ");
-  const tail = (spec ? " " + spec.charAt(0).toUpperCase() + spec.slice(1) + "." : "") + ` Unduh di ${HOME_TITLE}.`;
-  const lead = leadLine(a);
-  if (!lead) return `Informasi ${a.name}${a.cat ? " kategori " + a.cat : ""}${spec ? ": " + spec : ""}. Lihat deskripsi dan tautan unduhan di ${HOME_TITLE}.`;
-  /* teks pembuka dari deskripsi aplikasi dipakai penuh, tanpa dipotong */
-  let l = lead;
-  if (!/[.!?\u2026]$/.test(l)) l += ".";
-  return l + tail;
+  /* Deskripsi diambil dari paragraf pengantar Tentang Aplikasi, lalu ditutup
+     dengan satu kalimat promosi yang diminta. Tidak menambahkan fitur,
+     keunggulan, versi, ukuran, Android, atau kategori. */
+  const promo = "Akses cepat login dan download sekarang!";
+  const lead = leadLine(a).replace(/\s+/g, " ").trim();
+  if (!lead) return promo;
+  const maxLead = 300 - promo.length - 1;
+  const cleanLead = lead.length > maxLead ? lead.slice(0, maxLead).replace(/\s+\S*$/, "").trim() : lead;
+  return cleanLead ? cleanLead + " " + promo : promo;
 }
 
 function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
   const title = (a.seoTitle || autoTitle(a)).slice(0, 120);
-  const d = (a.seoDesc || autoDesc(a)).replace(/\s+/g, " ").trim();
+  const savedDesc = String(a.seoDesc || "").replace(/\s+/g, " ").trim();
+  const legacyAutoDesc = leadLine(a).replace(/\s+/g, " ").trim();
+  /* Upgrade deskripsi otomatis versi lama, tetapi pertahankan SEO Description
+     manual yang berbeda dari paragraf pengantar aplikasi. */
+  const d = (!savedDesc || savedDesc === legacyAutoDesc ? autoDesc(a) : savedDesc).trim();
   const image = iconUrl(a);
   const ld = {
     "@context": "https://schema.org",
