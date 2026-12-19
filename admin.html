@@ -107,14 +107,15 @@ const uniq=(s,ex)=>{if(!s||(!RES.has(s)&&!taken(s,ex)))return s;let n=2;while(RE
 const slHint=()=>{const v=slug($("slg").value);$("slp").textContent=v||"slug";$("slh").textContent=!v?"Dibuat otomatis dari nama saat aplikasi baru. Tidak ikut berubah jika nama diedit nanti. Hanya huruf kecil, angka, dan tanda hubung.":RES.has(v)?"Slug ini dipakai sistem. Pilih yang lain.":taken(v,editId)?"Slug ini sudah dipakai aplikasi lain.":"Slug tersedia.";};
 /* Cache publik: server memverifikasi login admin sendiri (Firestore menolak token non-admin) */
 async function purge(){try{const t=await auth.currentUser.getIdToken();const r=await fetch("/api/purge",{method:"POST",headers:{Authorization:"Bearer "+t},cache:"no-store"});const j=await r.json().catch(()=>({}));return r.ok&&j.ok;}catch(e){return false;}}
-async function afterChange(){dirty.lmsg=0;$("lmsg").textContent="Tersimpan "+jam()+". Memperbarui cache halaman publik...";const ok=await purge();$("lmsg").textContent="Tersimpan "+jam()+(ok?". Cache Worker di server yang melayani panel ini sudah dibersihkan. Server lain memperbarui otomatis paling lama 5 menit.":". Halaman publik dan sitemap diperbarui otomatis paling lama 5 menit (pembersihan cache tidak berhasil).");}
+async function afterChange(){dirty.lmsg=0;$("lmsg").textContent="Database tersimpan. Menyinkronkan cache situs...";const ok=await purge();try{localStorage.setItem("aa_public_refresh",String(Date.now()));}catch(e){}$("lmsg").textContent=ok?"Database tersimpan dan cache berhasil diperbarui. Perubahan akan terlihat di seluruh server dalam maksimal 5 detik.":"Database tersimpan, tetapi invalidasi cache gagal. Perubahan dapat tertunda hingga 5 detik; periksa koneksi dan izin Firestore.";}
 const dirty={},jam=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
-const saved=async m=>{dirty[m]=0;const status=$(m);status.textContent="Tersimpan "+jam()+". Memperbarui cache halaman publik...";const ok=await purge();status.textContent="Tersimpan "+jam()+(ok?". Cache Worker di lokasi ini sudah dibersihkan; lokasi lain memperbarui otomatis paling lama 5 menit.":". Cache publik belum berhasil dibersihkan; periksa aturan Firestore atau coba simpan ulang.");};
+const saved=async m=>{dirty[m]=0;$(m).textContent="Database tersimpan. Menyinkronkan cache...";const ok=await purge();try{localStorage.setItem("aa_public_refresh",String(Date.now()));}catch(e){}$(m).textContent=ok?"Tersimpan "+jam()+" · situs tersinkronisasi.":"Tersimpan di database, tetapi sinkronisasi cache gagal. Coba simpan ulang.";return ok;};
 const CARDIDS=["h_bcard","h_mabout","h_mfeat","h_mupd","h_mver","h_mmin","h_msize","h_bdl","h_bclose"];
 const mark=e=>{const id=e.target.id||"";let m=null;if(["sn","st","fi","fd","fc","lf"].includes(id))m="sm";else if(id==="lc"||id==="lg")m="lm";else if(CARDIDS.includes(id))m="cm";else if(id.startsWith("h_"))m="hm";else if(/^[tb]_/.test(id))m="pm";if(m){dirty[m]=1;$(m).textContent="Belum disimpan. Tekan tombol simpan.";}};
 $("panel").addEventListener("input",mark);$("panel").addEventListener("change",mark);
 addEventListener("beforeunload",e=>{if(Object.values(dirty).some(Boolean)){e.preventDefault();e.returnValue="";}});
-let linksLoaded=false,siteLoaded=false,pagesLoaded=false,logoData="",iconData="",oldIcon="";
+let linksLoaded=false,siteLoaded=false,pagesLoaded=false,logoData="",iconData="",oldIcon="",migrationRunning=false;
+const migrationAttempted=new Set();
 const DEF={siteName:"Agen Aplikasi",tagline:"Temukan APK gacor terbaru. Download berbagai aplikasi dan game pilihan dengan informasi lengkap serta rekomendasi menarik. Nikmati kemudahan unduh APK secara gratis.",footerIntro:"Agen Aplikasi adalah direktori informasi APK gacor dan game pilihan, termasuk ulasan fitur, versi, ukuran file, kompatibilitas, serta pembaruan berdasarkan riset dan peninjauan.",disclaimer:"Disclaimer: Agen Aplikasi merupakan platform penyedia informasi dan ulasan APK gacor yang disusun berdasarkan proses riset dan peninjauan. Agen Aplikasi tidak memiliki hubungan kemitraan, afiliasi, maupun keterkaitan resmi dengan pengembang, penerbit, atau pihak penyedia aplikasi yang dibahas. Seluruh konten disajikan semata-mata sebagai sumber informasi dan referensi bagi pengunjung untuk membantu mengenali aplikasi sebelum melakukan pengunduhan dan instalasi.",copyright:"© 2026 Agen Aplikasi. Hak cipta dilindungi."};
 /* Tampilan beranda, kartu, dan jendela aplikasi */
 const HD={secCatalog:"Aplikasi dan Game",allBtn:"Semua Aplikasi yang Tersedia",searchPh:"Cari aplikasi dan game",secReviews:"Ulasan Aplikasi",reviewsText:"Agen Aplikasi menyajikan informasi dan ulasan seputar APK gacor, aplikasi hiburan, serta game pilihan. Pembahasan mencakup informasi aplikasi, kategori, fitur, versi, ukuran file, kompatibilitas perangkat, tampilan, dan pembaruan. Setiap konten disusun melalui riset dan peninjauan informasi yang tersedia. Masukan dari member komunitas dapat menjadi referensi tambahan bagi pengunjung.",stars:"4.5",statNum:"37.252",statLabel:"Member Komunitas",secInfo:"Informasi dan Bantuan",secCommunity:"Bergabung dengan Komunitas",communityText:"Bergabunglah dengan komunitas untuk membahas informasi APK gacor, berbagi ulasan aplikasi, mendapatkan kabar pembaruan, serta bertukar pengalaman mengenai fitur dan kompatibilitas aplikasi. Berikan pengalaman bermainmu dan diskusi seputar pembaruan bersama member komunitas sebagai referensi tambahan. Pertanyaan dan kendala bisa hubungi kami melalui kontak yang tersedia di bawah ini.",btnGroup:"Whatsapp",btnChannel:"Telegram",btnCard:"Unduh",mAbout:"Tentang Aplikasi",mFeat:"Fitur dan Keunggulan",mUpd:"Diperbarui",mVer:"Versi",mMin:"Minimum",mSize:"Ukuran",btnDl:"Unduh",btnClose:"Tutup"};
@@ -143,15 +144,21 @@ function start(){
  const day=new Date().toISOString().slice(0,10);
  onSnapshot(doc(db,"stats","global"),s=>{const x=s.data()||{};$("vg").textContent=x.visits||0;$("dg").textContent=x.downloads||0;});
  onSnapshot(doc(db,"stats","day-"+day),s=>{const x=s.data()||{};$("vt").textContent=x.visits||0;$("dt").textContent=x.downloads||0;});
- onSnapshot(doc(db,"settings","site"),s=>{if(siteLoaded)return;siteLoaded=true;const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}
-  HF.concat(CF).forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);});
- onSnapshot(doc(db,"settings","links"),s=>{if(linksLoaded)return;linksLoaded=true;const x=s.data()||{};$("lc").value=x.community||"";$("lg").value=x.group||"";});
- onSnapshot(doc(db,"settings","pages"),s=>{if(pagesLoaded)return;pagesLoaded=true;const x=s.data()||{};KEYS.forEach(([k])=>{$("t_"+k).value=x["t_"+k]||PAGE_DEFAULTS["t_"+k];$("b_"+k).value=x["b_"+k]||PAGE_DEFAULTS["b_"+k];});});
+ onSnapshot(doc(db,"settings","site"),s=>{siteLoaded=true;const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};
+  if(!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
+  if(!dirty.hm){HF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);}
+  if(!dirty.cm)CF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
+ });
+ onSnapshot(doc(db,"settings","links"),s=>{linksLoaded=true;if(dirty.lm)return;const x=s.data()||{};$("lc").value=x.community||"";$("lg").value=x.group||"";});
+ onSnapshot(doc(db,"settings","pages"),s=>{pagesLoaded=true;if(dirty.pm)return;const x=s.data()||{};KEYS.forEach(([k])=>{$("t_"+k).value=x["t_"+k]||PAGE_DEFAULTS["t_"+k];$("b_"+k).value=x["b_"+k]||PAGE_DEFAULTS["b_"+k];});});
  onSnapshot(collection(db,"apps"),s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));
   $("kat").innerHTML=[...new Set(items.map(a=>a.cat).filter(Boolean))].map(c=>'<option value="'+esc(c)+'">').join("");
   renderList();
-  items.filter(a=>a.hasIcon===undefined).forEach(a=>{const ic=String(a.icon||""),im=/^data:image\//.test(ic);setDoc(doc(db,"apps",a.id),{hasIcon:im,iconText:im?"":ic,iconVer:im?Date.now().toString(36):""},{merge:true}).catch(()=>{});});
-});
+  const legacy=items.filter(a=>a.hasIcon===undefined&&!migrationAttempted.has(a.id));
+  if(legacy.length&&!migrationRunning){migrationRunning=true;legacy.forEach(a=>migrationAttempted.add(a.id));
+   (async()=>{let failed=0;for(let i=0;i<legacy.length;i+=8){const batch=legacy.slice(i,i+8);const results=await Promise.allSettled(batch.map(a=>{const ic=String(a.icon||""),im=/^data:image\//.test(ic);return setDoc(doc(db,"apps",a.id),{hasIcon:im,iconText:im?"":ic,iconVer:im?Date.now().toString(36):""},{merge:true});}));failed+=results.filter(r=>r.status==="rejected").length;}if(failed)$("lmsg").textContent="Migrasi ikon: "+failed+" aplikasi gagal diperbarui. Periksa izin Firestore.";})().finally(()=>{migrationRunning=false;});
+  }
+ },err=>{$("lmsg").textContent="Gagal memuat database aplikasi: "+(err.code||"periksa koneksi dan izin Firestore");});
 }
 const toURI=(file,size)=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=size;const x=c.getContext("2d");const m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);res(c.toDataURL("image/png"));};im.src=r.result;};r.readAsDataURL(file);});
 const prev=()=>{if(iconData){$("ip").src=iconData;$("ip").style.display="block";}else{$("ip").removeAttribute("src");$("ip").style.display="none";}};
@@ -178,7 +185,7 @@ $("sp").onclick=async()=>{const d={};KEYS.forEach(([k])=>{d["t_"+k]=$("t_"+k).va
 $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.getAttribute("data-x"),ed=b.getAttribute("data-e");
- if(x&&confirm("Hapus aplikasi ini?")){await deleteDoc(doc(db,"apps",x));afterChange();}
+ if(x&&confirm("Hapus aplikasi ini?")){await deleteDoc(doc(db,"apps",x));await afterChange();}
  if(ed){const a=items.find(i=>i.id===ed);if(!a)return;editId=ed;$("ft").textContent="Ubah Aplikasi";$("tabf").textContent="Ubah Aplikasi";$("n").value=a.name||"";$("k").value=a.cat||"";iconData=(a.icon||"").startsWith("data:")?a.icon:"";oldIcon=iconData?"":(a.icon||"");prev();$("if").value="";$("u").value=a.url||"";$("ab").value=a.about||"";$("up").value=a.updated||"";$("vr").value=a.version||"";$("mo").value=a.minOs||"";$("sz").value=a.size||"";$("slg").value=a.slug?slug(a.slug):(effSlugs(items).get(ed)||"");slugTouched=true;$("seot").value=a.seoTitle||"";$("seod").value=a.seoDesc||"";$("act").checked=a.active!==false;slHint();$("msg").textContent="";showTab("tf");}};
 const reset=()=>{editId=null;iconData="";oldIcon="";prev();$("if").value="";$("ft").textContent="Tambah Aplikasi";$("tabf").textContent="Tambah Aplikasi";["n","k","u","ab","up","vr","mo","sz","slg","seot","seod"].forEach(i=>$(i).value="");$("act").checked=true;slugTouched=false;slHint();};
 $("cl").onclick=()=>{reset();$("msg").textContent="";showTab("tl");};
@@ -188,7 +195,7 @@ $("slg").addEventListener("change",()=>{$("slg").value=slug($("slg").value);slHi
 $("bf").onclick=async()=>{const m=effSlugs(items),todo=items.filter(a=>!a.slug&&m.get(a.id));
  if(!todo.length){$("lmsg").textContent="Semua aplikasi sudah memiliki slug tersimpan.";return;}
  if(!confirm("Simpan slug saat ini untuk "+todo.length+" aplikasi? Alamat yang berlaku sekarang tidak berubah."))return;
- try{for(const a of todo)await setDoc(doc(db,"apps",a.id),{slug:m.get(a.id)},{merge:true});afterChange();}catch(e){$("lmsg").textContent="Gagal menyimpan slug. Pastikan akun ini adalah admin di aturan Firestore.";}};
+ try{for(const a of todo)await setDoc(doc(db,"apps",a.id),{slug:m.get(a.id)},{merge:true});await afterChange();}catch(e){$("lmsg").textContent="Gagal menyimpan slug. Pastikan akun ini adalah admin di aturan Firestore.";}};
 $("sv").onclick=async()=>{
  const name=$("n").value.trim(),url=$("u").value.trim();
  if(!name||!/^https:\/\//.test(url)){$("msg").textContent="Isi nama dan link yang diawali https://";return;}
@@ -201,6 +208,6 @@ $("sv").onclick=async()=>{
   if(old&&old!==s&&!confirm("Slug diubah dari \""+old+"\" menjadi \""+s+"\". Alamat lama tidak akan bisa dibuka lagi dan tautan yang sudah dibagikan akan menghasilkan 404. Lanjutkan?"))return;}
  const icon0=iconData||oldIcon,isImg=/^data:image\//.test(icon0),old0=editId?(items.find(i=>i.id===editId)||{}):{},meta={hasIcon:isImg,iconText:isImg?"":icon0,iconVer:iconData?Date.now().toString(36):(old0.iconVer||(isImg?Date.now().toString(36):""))};
  const data={...meta,name,cat:$("k").value.trim()||"Lainnya",icon:iconData||oldIcon,url,about:$("ab").value.trim(),updated:$("up").value,version:$("vr").value.trim(),minOs:$("mo").value.trim(),size:$("sz").value.trim(),slug:s,seoTitle:$("seot").value.trim(),seoDesc:$("seod").value.trim(),active:$("act").checked};
- try{if(editId)await setDoc(doc(db,"apps",editId),data,{merge:true});else await addDoc(collection(db,"apps"),{...data,clicks:0});reset();$("msg").textContent="";showTab("tl");afterChange();}
+ try{if(editId)await setDoc(doc(db,"apps",editId),data,{merge:true});else await addDoc(collection(db,"apps"),{...data,clicks:0});reset();$("msg").textContent="";showTab("tl");await afterChange();}
  catch(e){$("msg").textContent="Gagal menyimpan. Pastikan akun ini adalah admin di aturan Firestore.";}};
 </script></body></html>
