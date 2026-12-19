@@ -3,15 +3,15 @@ const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
 const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
-const HOME_PAGE_SIZE = 24;
+const HOME_COUNT = 24;
 const HOME_TITLE = "Agen Aplikasi";
-const APPS_KEY = "https://cache.local/apps-v3";
-const BACKUP_KEY = "https://cache.local/apps-backup-v3";
-const SITE_KEY = "https://cache.local/site-v1";
+const APPS_KEY = "https://cache.local/apps-v4";
+const BACKUP_KEY = "https://cache.local/apps-backup-v4";
+const SITE_KEY = "https://cache.local/site-v2";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
-const APPS_TTL = 21600;
-const SITE_TTL = 300;
+const APPS_TTL = 300;
+const SITE_TTL = 5;
 
 /* Slug yang tidak boleh dipakai aplikasi (bentrok dengan endpoint/berkas sistem).
    Harus sama dengan RES di admin.html dan index.html. */
@@ -136,7 +136,7 @@ const fa = t => {
 
 const fmtDate = d => validDate(d) ? new Date(d + "T00:00:00Z").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—";
 
-function htmlResp(body, status = 200, cc = "public, max-age=60") {
+function htmlResp(body, status = 200, cc = "public, max-age=5, must-revalidate") {
   return new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cc } });
 }
 
@@ -150,7 +150,7 @@ async function homeAsset(request, env) {
 function finish(out) {
   const r = new Response(out.body, out);
   r.headers.delete("ETag");
-  r.headers.set("Cache-Control", "public, max-age=60");
+  r.headers.set("Cache-Control", "public, max-age=5, must-revalidate");
   return r;
 }
 
@@ -163,11 +163,11 @@ async function home(request, env, ctx) {
   const ld = {
     "@context": "https://schema.org",
     "@type": "ItemList", "name": "Daftar Aplikasi", "numberOfItems": apps.length,
-    "itemListElement": apps.slice(0, HOME_PAGE_SIZE).map((a, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/${a.slug}`, "name": a.name }))
+    "itemListElement": apps.map((a, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/${a.slug}`, "name": a.name }))
   };
 
   return finish(new HTMLRewriter()
-    .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_PAGE_SIZE).map(card).join(""), { html: true }); } })
+    .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true }); } })
     .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true }); } })
     .transform(res));
 }
@@ -323,7 +323,7 @@ function notFound() {
 }
 
 const redirect = to => new Response(null, { status: 301, headers: { "Location": to, "Cache-Control": "public, max-age=300" } });
-const xml = (body, cc = "public, max-age=300") => new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/css" href="/sitemap"?>\n${body}\n`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": cc } });
+const xml = (body, cc = "public, max-age=5, must-revalidate") => new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<?xml-stylesheet type="text/css" href="/sitemap"?>\n${body}\n`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": cc } });
 
 /* Konversi nilai Firestore REST ke objek JavaScript. */
 function fromValue(v) {
@@ -471,7 +471,7 @@ export default {
     }
     if (p === "/api/site") {
       if (request.method !== "GET") return new Response("Method Not Allowed", { status: 405, headers: { "Allow": "GET" } });
-      try { return new Response(JSON.stringify(await getSiteCached(ctx)), { headers: { ...JSON_H, "Cache-Control": "public, max-age=60" } }); }
+      try { return new Response(JSON.stringify(await getSiteCached(ctx)), { headers: { ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } }); }
       catch (e) { return new Response(JSON.stringify({ site: {}, links: {}, pages: {} }), { status: 502, headers: { ...JSON_H, "Cache-Control": "no-store" } }); }
     }
     if (p === "/api/track") {
@@ -490,7 +490,7 @@ export default {
 
       if (p === "/api/apps") {
         const apps = await getApps(ctx);
-        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv }))), { headers: { ...JSON_H, "Cache-Control": "public, max-age=60" } });
+        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv }))), { headers: { ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } });
       }
 
       /* Tampilan rapi sitemap di browser (satu URL per baris). Crawler mengabaikannya. */
