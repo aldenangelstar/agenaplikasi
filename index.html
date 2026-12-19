@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="index, follow">
 <link rel="canonical" href="https://agenaplikasi.site/">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="id_ID">
 <meta property="og:site_name" content="Agen Aplikasi">
@@ -128,8 +131,6 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
-<link rel="icon" href="/favicon.png">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -390,7 +391,7 @@ function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\
  t("katalog",x.secCatalog);if(x.allBtn){const nav=document.querySelector('.bn [data-s="katalog"]');if(nav&&nav.lastChild)nav.lastChild.textContent=x.allBtn;}t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
- if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(l=>l.href=x.logo);}}
+ if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;}}
 function applyLinks(x){[["jc",x.community],["jg",x.group]].forEach(([i,u])=>{const a=$(i);a.hidden=!u;if(u)a.href=u;});}
 const fmt=(tx,faq)=>{const L=esc(tx||"").split("\n");let h="",ul=false,p=[],open=false;
  const lk=s=>s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
