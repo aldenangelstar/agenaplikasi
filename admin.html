@@ -39,8 +39,8 @@ button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{back
  </div>
 
  <div class="tab" id="tf">
-  <div class="c"><h2 id="ft">Tambah Aplikasi</h2><input id="n" placeholder="Nama aplikasi"><small>Slug URL (alamat halaman: agenaplikasi.site/<b id="slp">slug</b>)</small><input id="slg" placeholder="contoh: 55rk" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"><small id="slh">Dibuat otomatis dari nama saat aplikasi baru. Tidak ikut berubah jika nama diedit nanti. Hanya huruf kecil, angka, dan tanda hubung.</small><input id="k" list="kat" placeholder="Kategori (contoh: Game)"><datalist id="kat"></datalist><small>Ikon aplikasi (unggah gambar persegi, otomatis dipotong 1:1)</small><input id="if" type="file" accept="image/*"><img id="ip" class="ph" alt=""><textarea id="ab" rows="10" placeholder="Tentang aplikasi ini (deskripsi lengkap: fungsi, catatan, lalu daftar fitur)"></textarea><button type="button" class="g" id="ins">Sisipkan format Fitur dan Keunggulan</button><br><small>Tekan Enter untuk baris baru. Baris kosong memisahkan paragraf. Tulis baris <b>Fitur dan Keunggulan:</b> lalu daftar fitur dengan awalan <b>* </b> atau <b>- </b>; di jendela aplikasi akan tampil sebagai judul tebal dengan poin emas. Emoji pada judul dan poin fitur dihapus otomatis. Baris teks pertama (bukan poin, minimal 25 karakter) dipakai sebagai deskripsi halaman di Google, jadi tulis kalimat pembuka yang berbeda untuk setiap aplikasi.</small><br><small>Terakhir diperbarui</small><input id="up" type="date"><input id="vr" placeholder="Versi (contoh: 1.2.3)"><input id="mo" placeholder="Android minimum (contoh: Android 8.0)"><input id="sz" placeholder="Ukuran file (contoh: 120 MB)"><input id="u" placeholder="Link unduhan (https://...)"><small>Tanggal, versi, Android minimum, dan ukuran tampil di empat kotak jendela aplikasi. Link unduhan dibuka dari tombol Unduh di jendela aplikasi (domain sumber tidak ditampilkan).</small><br>
-  <h3>SEO &amp; Status</h3><small>SEO Title (opsional, maks. 120 karakter)</small><input id="seot" maxlength="120" placeholder="Kosongkan untuk judul otomatis: Nama v1.0 – Informasi dan Unduh | Agen Aplikasi"><small>SEO Description (opsional, maks. 300 karakter; ideal sekitar 150)</small><textarea id="seod" rows="3" maxlength="300" placeholder="Kosongkan untuk deskripsi otomatis (kalimat pembuka deskripsi lengkap + versi, ukuran, Android minimal)"></textarea>
+  <div class="c"><h2 id="ft">Tambah Aplikasi</h2><input id="n" placeholder="Nama aplikasi"><small>Slug URL (alamat halaman: agenaplikasi.site/<b id="slp">slug</b>)</small><input id="slg" placeholder="contoh: 55rk" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="60"><small id="slh">Dibuat otomatis dari nama saat aplikasi baru. Tidak ikut berubah jika nama diedit nanti. Hanya huruf kecil, angka, dan tanda hubung.</small><input id="k" list="kat" placeholder="Kategori (contoh: Game)"><datalist id="kat"></datalist><small>Ikon aplikasi (unggah gambar persegi, otomatis dipotong 1:1)</small><input id="if" type="file" accept="image/*"><img id="ip" class="ph" alt=""><textarea id="ab" rows="10" placeholder="Tentang aplikasi ini (deskripsi lengkap: fungsi, catatan, lalu daftar fitur)"></textarea><button type="button" class="g" id="ins">Sisipkan format Fitur dan Keunggulan</button><br><small>Tekan Enter untuk baris baru. Baris kosong memisahkan paragraf. Tulis baris <b>Fitur dan Keunggulan:</b> lalu daftar fitur dengan awalan <b>* </b> atau <b>- </b>; di jendela aplikasi akan tampil sebagai judul tebal dengan poin emas. Emoji pada judul dan poin fitur dihapus otomatis. Paragraf pengantar pertama dari Tentang Aplikasi dipakai sebagai deskripsi SEO, diikuti kalimat: Akses cepat login dan download sekarang! Daftar fitur dan keunggulan tidak digunakan.</small><br><small>Terakhir diperbarui</small><input id="up" type="date"><input id="vr" placeholder="Versi (contoh: 1.2.3)"><input id="mo" placeholder="Android minimum (contoh: Android 8.0)"><input id="sz" placeholder="Ukuran file (contoh: 120 MB)"><input id="u" placeholder="Link unduhan (https://...)"><small>Tanggal, versi, Android minimum, dan ukuran tampil di empat kotak jendela aplikasi. Link unduhan dibuka dari tombol Unduh di jendela aplikasi (domain sumber tidak ditampilkan).</small><br>
+  <h3>SEO &amp; Status</h3><small>SEO Title (opsional, maks. 120 karakter)</small><input id="seot" maxlength="120" placeholder="Otomatis: Nama Aplikasi - Download APK"><small>SEO Description (opsional, maks. 300 karakter; ideal sekitar 150)</small><textarea id="seod" rows="3" maxlength="300" placeholder="Otomatis: paragraf pengantar + Akses cepat login dan download sekarang!"></textarea>
   <label class="sw"><input type="checkbox" id="act" checked> Aplikasi aktif</label><small>Nonaktif: tidak tampil di katalog dan sitemap, dan alamat halamannya menghasilkan 404. Aplikasi lama tanpa pengaturan ini dianggap aktif.</small><br>
   <button id="sv">Simpan</button> <button class="g" id="cl">Batal</button> <small id="msg"></small></div>
  </div>
@@ -160,6 +160,34 @@ function start(){
   }
  },err=>{$("lmsg").textContent="Gagal memuat database aplikasi: "+(err.code||"periksa koneksi dan izin Firestore");});
 }
+let seoTitleTouched=false,seoDescTouched=false;
+const makeSeoTitle=name=>name.trim()?name.trim()+" - Download APK":"";
+const makeSeoDesc=about=>{
+ const blocks=String(about||"").replace(/\r/g,"").split(/\n\s*\n/);
+ for(const block of blocks){
+  const lines=block.split("\n").map(x=>x.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,"").replace(/\s+/g," ").trim());
+  const prose=lines.filter(x=>x&&!/^#{1,6}\s/.test(x)&&!/^[-*•]/.test(x)&&!/^fitur\s+(dan|&)\s+keunggulan:?$/i.test(x));
+  const value=prose.join(" ").trim();
+  if(value){
+   const promo="Akses cepat login dan download sekarang!";
+   const maxLead=300-promo.length-1;
+   const lead=value.length>maxLead?value.slice(0,maxLead).replace(/\s+\S*$/,"").trim():value;
+   return (lead?lead+" ":"")+promo;
+  }
+ }
+ return "";
+};
+const makeLegacySeoDesc=about=>{
+ const blocks=String(about||"").replace(/\r/g,"").split(/\n\s*\n/);
+ for(const block of blocks){
+  const lines=block.split("\n").map(x=>x.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,"").replace(/\s+/g," ").trim());
+  const prose=lines.filter(x=>x&&!/^#{1,6}\s/.test(x)&&!/^[-*•]/.test(x)&&!/^fitur\s+(dan|&)\s+keunggulan:?$/i.test(x));
+  const value=prose.join(" ").trim();
+  if(value)return value.slice(0,300);
+ }
+ return "";
+};
+
 const toURI=(file,size)=>new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=size;const x=c.getContext("2d");const m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size);res(c.toDataURL("image/png"));};im.src=r.result;};r.readAsDataURL(file);});
 const prev=()=>{if(iconData){$("ip").src=iconData;$("ip").style.display="block";}else{$("ip").removeAttribute("src");$("ip").style.display="none";}};
 $("lf").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{logoData=await toURI(f,128);$("lp").src=logoData;$("lp").style.display="block";}catch(x){$("sm").textContent="Gambar tidak bisa dibaca.";}};
@@ -186,10 +214,13 @@ $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.getAttribute("data-x"),ed=b.getAttribute("data-e");
  if(x&&confirm("Hapus aplikasi ini?")){await deleteDoc(doc(db,"apps",x));await afterChange();}
- if(ed){const a=items.find(i=>i.id===ed);if(!a)return;editId=ed;$("ft").textContent="Ubah Aplikasi";$("tabf").textContent="Ubah Aplikasi";$("n").value=a.name||"";$("k").value=a.cat||"";iconData=(a.icon||"").startsWith("data:")?a.icon:"";oldIcon=iconData?"":(a.icon||"");prev();$("if").value="";$("u").value=a.url||"";$("ab").value=a.about||"";$("up").value=a.updated||"";$("vr").value=a.version||"";$("mo").value=a.minOs||"";$("sz").value=a.size||"";$("slg").value=a.slug?slug(a.slug):(effSlugs(items).get(ed)||"");slugTouched=true;$("seot").value=a.seoTitle||"";$("seod").value=a.seoDesc||"";$("act").checked=a.active!==false;slHint();$("msg").textContent="";showTab("tf");}};
-const reset=()=>{editId=null;iconData="";oldIcon="";prev();$("if").value="";$("ft").textContent="Tambah Aplikasi";$("tabf").textContent="Tambah Aplikasi";["n","k","u","ab","up","vr","mo","sz","slg","seot","seod"].forEach(i=>$(i).value="");$("act").checked=true;slugTouched=false;slHint();};
+ if(ed){const a=items.find(i=>i.id===ed);if(!a)return;editId=ed;$("ft").textContent="Ubah Aplikasi";$("tabf").textContent="Ubah Aplikasi";$("n").value=a.name||"";$("k").value=a.cat||"";iconData=(a.icon||"").startsWith("data:")?a.icon:"";oldIcon=iconData?"":(a.icon||"");prev();$("if").value="";$("u").value=a.url||"";$("ab").value=a.about||"";$("up").value=a.updated||"";$("vr").value=a.version||"";$("mo").value=a.minOs||"";$("sz").value=a.size||"";$("slg").value=a.slug?slug(a.slug):(effSlugs(items).get(ed)||"");slugTouched=true;seoTitleTouched=!!a.seoTitle&&a.seoTitle!==makeSeoTitle(a.name||"");seoDescTouched=!!a.seoDesc&&a.seoDesc!==makeSeoDesc(a.about||"")&&a.seoDesc!==makeLegacySeoDesc(a.about||"");$("seot").value=a.seoTitle||makeSeoTitle(a.name||"");$("seod").value=a.seoDesc||makeSeoDesc(a.about||"");$("act").checked=a.active!==false;slHint();$("msg").textContent="";showTab("tf");}};
+const reset=()=>{editId=null;iconData="";oldIcon="";seoTitleTouched=false;seoDescTouched=false;prev();$("if").value="";$("ft").textContent="Tambah Aplikasi";$("tabf").textContent="Tambah Aplikasi";["n","k","u","ab","up","vr","mo","sz","slg","seot","seod"].forEach(i=>$(i).value="");$("act").checked=true;slugTouched=false;slHint();};
 $("cl").onclick=()=>{reset();$("msg").textContent="";showTab("tl");};
-$("n").addEventListener("input",()=>{if(!editId&&!slugTouched){$("slg").value=uniq(slug($("n").value),null);slHint();}});
+$("n").addEventListener("input",()=>{if(!editId&&!slugTouched){$("slg").value=uniq(slug($("n").value),null);slHint();}if(!seoTitleTouched)$("seot").value=makeSeoTitle($("n").value);});
+$("ab").addEventListener("input",()=>{if(!seoDescTouched)$("seod").value=makeSeoDesc($("ab").value);});
+$("seot").addEventListener("input",()=>{seoTitleTouched=true;});
+$("seod").addEventListener("input",()=>{seoDescTouched=true;});
 $("slg").addEventListener("input",()=>{slugTouched=$("slg").value.trim()!=="";slHint();});
 $("slg").addEventListener("change",()=>{$("slg").value=slug($("slg").value);slHint();});
 $("bf").onclick=async()=>{const m=effSlugs(items),todo=items.filter(a=>!a.slug&&m.get(a.id));
