@@ -186,8 +186,12 @@ const iconNow = a => iconHtml(a).replace('loading="lazy" ', "");
 /* Favicon halaman aplikasi = ikon aplikasi itu sendiri; tanpa ikon gambar memakai ikon situs. */
 const favLink = a => a.img
   ? `<link rel="icon" href="/icon/${esc(a.id)}${a.iv ? "?v=" + esc(a.iv) : ""}">`
-  : '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">';
-const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` : `${SITE}/logo.png`;
+  : '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4">';
+const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` : `${SITE}/og-image.jpg`;
+
+/* Favicon halaman aplikasi dibuat bulat di browser: ikon digambar ke kanvas berbentuk lingkaran, lalu dipasang sebagai favicon.
+   Kalau browser tidak mendukung atau gambar gagal dimuat, favicon tetap ikon asli dari <link> di atas (tidak ada yang rusak). */
+const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="icon"][href^="/icon/"]');if(!l)return;var i=new Image();i.onload=function(){try{var s=96,c=document.createElement("canvas");c.width=c.height=s;var x=c.getContext("2d");x.imageSmoothingQuality="high";x.beginPath();x.arc(s/2,s/2,s/2,0,Math.PI*2);x.clip();var w=i.naturalWidth,h=i.naturalHeight,m=Math.min(w,h);x.drawImage(i,(w-m)/2,(h-m)/2,m,m,0,0,s,s);var n=document.createElement("link");n.rel="icon";n.type="image/png";n.href=c.toDataURL("image/png");l.replaceWith(n)}catch(e){}};i.src=l.href})()</script>`;
 
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const card = (a, i) => `<article class="card"><div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">Unduh</a></article>`;
@@ -377,12 +381,12 @@ function standalonePage(apps, a, sd) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-${favLink(a)}
+${favLink(a)}${a.img ? FAV_ROUND : ""}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
+<meta name="twitter:card" content="${a.img ? "summary" : "summary_large_image"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap">
 <style>${PAGE_CSS}</style>
