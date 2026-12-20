@@ -11,7 +11,7 @@ const SITE_KEY = "https://cache.local/site-v2";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
 const APPS_TTL = 300;
-const SITE_TTL = 5;
+const SITE_TTL = 60; /* perubahan dari admin tampil paling lama sekitar 1 menit; 5 detik terlalu boros (3 pembacaan Firestore setiap kali kedaluwarsa) */
 
 /* Slug yang tidak boleh dipakai aplikasi (bentrok dengan endpoint/berkas sistem).
    Harus sama dengan RES di admin.html dan index.html. */
@@ -183,12 +183,16 @@ async function loadApps(ctx, ver) {
 
 const iconHtml = a => a.img ? `<img src="/icon/${esc(a.id)}${a.iv ? "?v=" + a.iv : ""}" alt="Ikon ${esc(a.name)}" width="72" height="72" loading="lazy" decoding="async">` : esc(a.emoji || "📱");
 const iconNow = a => iconHtml(a).replace('loading="lazy" ', "");
+/* Favicon halaman aplikasi = ikon aplikasi itu sendiri; tanpa ikon gambar memakai ikon situs. */
+const favLink = a => a.img
+  ? `<link rel="icon" href="/icon/${esc(a.id)}${a.iv ? "?v=" + esc(a.iv) : ""}">`
+  : '<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">';
 const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` : `${SITE}/logo.png`;
 
-/* Kartu katalog: tautan asli ke /slug. Dengan JavaScript, klik membuka popup dan URL berubah (pushState). */
+/* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const card = (a, i) => `<article class="card"><div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">Unduh</a></article>`;
 
-/* Sama dengan fungsi fa() di index.html agar isi popup dari server identik dengan popup di browser */
+/* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
   let h = "", ul = false;
   String(t || "").split("\n").forEach(l => {
@@ -204,6 +208,9 @@ const fa = t => {
   if (ul) h += "</ul>";
   return h;
 };
+
+/* Label Android minimum, mis. "Android 8.0". Kalau admin hanya mengisi angka ("8.0"), awalan "Android" ditambahkan. */
+const osLabel = a => { const v = String((a && a.minOs) || "").trim(); return !v ? "" : /android/i.test(v) ? v : "Android " + v; };
 
 const fmtDate = d => validDate(d) ? new Date(d + "T00:00:00Z").toLocaleDateString("id-ID", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }) : "—";
 
@@ -305,7 +312,7 @@ function appSeo(a) {
 
 /* ---------- Halaman mandiri /slug ----------
    HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
-   Beranda dan popup di beranda tidak disentuh sama sekali. */
+   Beranda tidak disentuh sama sekali. */
 const PAGE_CSS = `*{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
@@ -370,8 +377,7 @@ function standalonePage(apps, a, sd) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-<link rel="icon" href="/favicon.ico?v=3" sizes="any">
-<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png?v=3">
+${favLink(a)}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
