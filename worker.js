@@ -391,6 +391,7 @@ function standalonePage(apps, a, sd, siteKey) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
+${siteKey ? `<meta name="turnstile-site-key" content="${esc(siteKey)}">` : ""}
 ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
