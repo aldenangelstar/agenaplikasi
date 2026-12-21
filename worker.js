@@ -5,8 +5,8 @@ const API = `${FS}/apps`;
 const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
 const HOME_COUNT = 24;
 const HOME_TITLE = "Agen Aplikasi";
-const APPS_KEY = "https://cache.local/apps-v4";
-const BACKUP_KEY = "https://cache.local/apps-backup-v4";
+const APPS_KEY = "https://cache.local/apps-v5";
+const BACKUP_KEY = "https://cache.local/apps-backup-v5";
 const SITE_KEY = "https://cache.local/site-v2";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
@@ -15,7 +15,7 @@ const SITE_TTL = 60; /* perubahan dari admin tampil paling lama sekitar 1 menit;
 
 /* Slug yang tidak boleh dipakai aplikasi (bentrok dengan endpoint/berkas sistem).
    Harus sama dengan RES di admin.html dan index.html. */
-const RESERVED = new Set(["admin", "api", "app", "icon", "kategori", "sitemap", "sitemap-pages", "sitemap-apps", "sitemap-categories", "robots", "video-promo", "logo", "favicon", "apple-touch-icon", "manifest", "sw", "worker", "firebase-config", "assets", "index"]);
+const RESERVED = new Set(["tentang","panduan-unduh","panduan-instal","faq","kebijakan-privasi","semua-aplikasi","admin", "api", "app", "icon", "kategori", "sitemap", "sitemap-pages", "sitemap-apps", "sitemap-categories", "robots", "video-promo", "logo", "favicon", "apple-touch-icon", "manifest", "sw", "worker", "firebase-config", "assets", "index"]);
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const slugify = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "") || "app";
@@ -127,9 +127,9 @@ async function loadApps(ctx, ver) {
     return docs;
   };
   /* Ikon tidak diambil di daftar (hemat egress). Dokumen yang belum dimigrasi admin (belum punya hasIcon) mengambil ulang dengan ikon. */
-  const META = FIELDS.filter(f => f !== "icon").concat(["hasIcon", "iconVer", "iconText"]);
+  const META = FIELDS.filter(f => f !== "icon").concat(["hasIcon", "iconVer", "iconText", "createdAt"]);
   let docs = await listDocs(META);
-  if (docs.some(d => !(d.fields && d.fields.hasIcon))) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText"]));
+  if (docs.some(d => !(d.fields && d.fields.hasIcon))) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText", "createdAt"]));
 
   const apps = docs.map(d => {
     const o = { id: d.name.split("/").pop() };
@@ -148,6 +148,8 @@ async function loadApps(ctx, ver) {
       o.emoji = o.img ? "" : String(o.iconText || "");
     }
     delete o.icon;
+    o.created = Date.parse((d.fields.createdAt || {}).timestampValue || d.createTime || "") || 0;
+    delete o.createdAt;
     return o;
   })
     /* aplikasi dengan active === false dianggap nonaktif: tidak tampil, tidak masuk sitemap, URL = 404 */
@@ -177,6 +179,9 @@ async function loadApps(ctx, ver) {
     delete a._adminSlug;
   }
 
+  /* Slug dibagikan dalam urutan nama (URL lama tetap), baru katalog diurutkan terbaru dulu. */
+  apps.sort((x, y) => y.created - x.created || x.id.localeCompare(y.id));
+
   writeCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
   writeCache(ctx, cache, BACKUP_KEY, { ver, apps }, 604800);
   console.log("[apps] Firestore berhasil dimuat:", apps.length, "aplikasi; slug admin terbaca:", apps.filter(a => a.slug).length);
@@ -196,7 +201,9 @@ const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` :
 const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="icon"][href^="/icon/"]');if(!l)return;var i=new Image();i.onload=function(){try{var s=96,c=document.createElement("canvas");c.width=c.height=s;var x=c.getContext("2d");x.imageSmoothingQuality="high";x.beginPath();x.arc(s/2,s/2,s/2,0,Math.PI*2);x.clip();var w=i.naturalWidth,h=i.naturalHeight,m=Math.min(w,h);x.drawImage(i,(w-m)/2,(h-m)/2,m,m,0,0,s,s);var n=document.createElement("link");n.rel="icon";n.type="image/png";n.href=c.toDataURL("image/png");l.replaceWith(n)}catch(e){}};i.src=l.href})()</script>`;
 
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
-const card = (a, i) => `<article class="card"><div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">Unduh</a></article>`;
+const HOT_MS = 72 * 3600 * 1000;
+const hot = a => a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">NEW</span>` : "";
+const card = (a, i) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">Unduh</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -291,7 +298,7 @@ function autoDesc(a) {
      keunggulan, versi, ukuran, Android, atau kategori. */
   const promo = "Akses cepat login dan download sekarang!";
   const lead = leadLine(a).replace(/\s+/g, " ").trim();
-  if (!lead) return promo;
+  if (!lead) return `${a.name}: ${promo}`;
   const maxLead = 300 - promo.length - 1;
   const cleanLead = lead.length > maxLead ? lead.slice(0, maxLead).replace(/\s+\S*$/, "").trim() : lead;
   return cleanLead ? cleanLead + " " + promo : promo;
@@ -299,7 +306,8 @@ function autoDesc(a) {
 
 function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
-  const title = (a.seoTitle || autoTitle(a)).slice(0, 120);
+  let title = (a.seoTitle || autoTitle(a)).slice(0, 100);
+  if (!/agen aplikasi/i.test(title)) title += " | " + HOME_TITLE;
   const savedDesc = String(a.seoDesc || "").replace(/\s+/g, " ").trim();
   const legacyAutoDesc = leadLine(a).replace(/\s+/g, " ").trim();
   /* Upgrade deskripsi otomatis versi lama, tetapi pertahankan SEO Description
@@ -327,7 +335,8 @@ function appSeo(a) {
 /* ---------- Halaman mandiri /slug ----------
    HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
    Beranda tidak disentuh sama sekali. */
-const PAGE_CSS = `*{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
+const PAGE_CSS = `.hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;margin-bottom:4px}
+*{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
 .back{font-size:13px;font-weight:700;border:1px solid #e6b422;color:#e6b422;padding:7px 12px;border-radius:999px;white-space:nowrap}
@@ -403,10 +412,10 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <style>${PAGE_CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head><body>
-<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/">Semua Aplikasi</a></header>
+<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
-<section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
+<section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${hot(a)}${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
 ${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about)}</div></section>` : ""}
@@ -433,6 +442,33 @@ document.querySelector(".kb").addEventListener("click",function(e){try{var r=new
   return htmlResp(html);
 }
 
+/* Halaman informasi yang bisa dirayapi. Isi diambil dari index.html, atau dari teks Admin bila diisi. */
+const INFO = {"semua-aplikasi": ["", "Semua Aplikasi"], "tentang": ["about", "Tentang Agen Aplikasi"], "panduan-unduh": ["download", "Panduan Unduh"], "panduan-instal": ["install", "Panduan Instal"], "faq": ["faq", "Pertanyaan Umum (FAQ)"], "kebijakan-privasi": ["privacy", "Kebijakan Privasi"]};
+async function infoPage(path, request, env, ctx) {
+  const [key, name] = INFO[path];
+  const url = `${SITE}/${path}`;
+  let title = name, body = "";
+  if (key) {
+    const sd = await getSiteCached(ctx).catch(() => null), P = (sd && sd.pages) || {};
+    title = P["t_" + key] || name;
+    if ((P["b_" + key] || "").trim()) body = fa(P["b_" + key]);
+    else {
+      const h = await (await homeAsset(request, env)).text();
+      const m = h.match(new RegExp('<div class="isec" id="i-' + key + '" hidden>([\\s\\S]*?)<div class="isec" id='));
+      body = m ? m[1].slice(0, m[1].lastIndexOf("</div>")) : "";
+    }
+    if (!body.trim()) return notFound();
+  } else {
+    body = "<ul>" + (await getApps(ctx)).map(a => `<li><a href="/${esc(a.slug)}">${esc(a.name)}</a></li>`).join("") + "</ul>";
+  }
+  const t = title + (/agen aplikasi/i.test(title) ? "" : " | " + HOME_TITLE);
+  const d = key ? `${title}: ` + body.replace(/<[^>]+>/g, " ").replace(/&[#a-z0-9]+;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "Daftar lengkap aplikasi dan game di Agen Aplikasi, diurutkan dari yang terbaru.";
+  const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
+  const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(v[1])}</a>`).join(" · ");
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a></header><main class="wrap"><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+}
+
 function notFound() {
   return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title></head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, 404);
 }
@@ -443,6 +479,7 @@ const xml = (body, cc = "public, max-age=5, must-revalidate") => new Response(`<
 /* Konversi nilai Firestore REST ke objek JavaScript. */
 function fromValue(v) {
   if (!v) return null;
+  if (v.timestampValue !== undefined) return v.timestampValue;
   if (v.stringValue !== undefined) return v.stringValue;
   if (v.integerValue !== undefined) return Number(v.integerValue);
   if (v.doubleValue !== undefined) return Number(v.doubleValue);
@@ -480,17 +517,40 @@ async function getSiteCached(ctx) {
   return data;
 }
 
+/* Login service account (secret FIREBASE_SERVICE_ACCOUNT) agar penulisan statistik tidak perlu dibuka untuk publik.
+   Tanpa secret, perilaku sama seperti sebelumnya. */
+let saToken = { value: "", exp: 0 };
+const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function writeHeaders(env) {
+  const h = { "Content-Type": "application/json" };
+  if (!env.FIREBASE_SERVICE_ACCOUNT) return h;
+  const now = Math.floor(Date.now() / 1000);
+  if (now >= saToken.exp) {
+    const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
+    const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
+    const head = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/datastore", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 });
+    const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----|\s/g, "")), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+    const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head));
+    const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: head + "." + b64u(sig) }) });
+    if (!r.ok) throw new Error("token service account " + r.status);
+    saToken = { value: (await r.json()).access_token, exp: now + 3300 };
+  }
+  h.Authorization = "Bearer " + saToken.value;
+  return h;
+}
+
 /* Membuat dokumen statistik kosong. Hanya dipanggil jika increment pertama gagal (dokumen belum ada). */
-async function ensureStatsDocument(path) {
+async function ensureStatsDocument(path, env) {
   const [collection, id] = path.split("/");
   const r = await fetch(`${FS}/${collection}?documentId=${encodeURIComponent(id)}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await writeHeaders(env),
     body: JSON.stringify({ fields: { visits: { integerValue: "0" }, downloads: { integerValue: "0" } } })
   });
   if (!r.ok && r.status !== 409) throw new Error("firestore create stats " + r.status);
 }
-async function commitIncrements(items) {
+async function commitIncrements(items, env) {
   const writes = items.map(item => ({
     transform: {
       document: `projects/${PROJECT}/databases/(default)/documents/${item.path}`,
@@ -499,7 +559,7 @@ async function commitIncrements(items) {
   }));
   const r = await fetch(`${FS}:commit`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: await writeHeaders(env),
     body: JSON.stringify({ writes })
   });
   if (!r.ok) throw new Error("firestore increment " + r.status);
@@ -553,11 +613,11 @@ async function trackPublic(request, env, ctx) {
       } catch (e) { /* hitung unduhan tanpa clicks per aplikasi */ }
     }
 
-    try { await commitIncrements(increments); }
+    try { await commitIncrements(increments, env); }
     catch (e) {
       /* Kemungkinan dokumen statistik belum ada: buat lalu ulangi sekali. */
-      await Promise.all(paths.map(ensureStatsDocument));
-      await commitIncrements(increments);
+      await Promise.all(paths.map(p => ensureStatsDocument(p, env)));
+      await commitIncrements(increments, env);
     }
     return new Response(JSON.stringify({ ok: true }), { headers: h });
   } catch (e) {
@@ -631,7 +691,7 @@ export default {
 
       if (p === "/api/apps") {
         const apps = await getApps(ctx);
-        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv }))), { headers: { ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv, created: a.created }))), { headers: { "X-Now": String(Date.now()), ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } });
       }
 
       /* Tampilan rapi sitemap di browser (satu URL per baris). Crawler mengabaikannya. */
@@ -644,7 +704,7 @@ export default {
         return xml(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<sitemap><loc>${SITE}/sitemap-pages.xml</loc></sitemap>\n<sitemap><loc>${SITE}/sitemap-apps.xml</loc></sitemap>\n</sitemapindex>`);
       }
       if (p === "/sitemap-pages.xml") {
-        return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}/</loc></url>\n</urlset>`);
+        return xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}/</loc></url>\n${Object.keys(INFO).map(p => `<url><loc>${SITE}/${p}</loc></url>`).join("\n")}\n</urlset>`);
       }
       if (p === "/sitemap-apps.xml") {
         const apps = await getApps(ctx);
@@ -658,6 +718,8 @@ export default {
         const a = apps.find(x => x.slug === seg.slice(4).toLowerCase());
         return a ? redirect("/" + a.slug) : notFound();
       }
+
+      if (Object.hasOwn(INFO, seg)) return p === "/" + seg ? await infoPage(seg, request, env, ctx) : redirect("/" + seg);
 
       /* URL aplikasi: /slug */
       if (single && !RESERVED.has(seg.toLowerCase())) {
