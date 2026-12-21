@@ -26,6 +26,8 @@ const hv = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^
 const EM = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 
+const TURNSTILE_CLIENT = "(function(){\n  const meta=document.querySelector('meta[name=\"turnstile-site-key\"]');\n  const sitekey=meta&&meta.content;\n  if(!sitekey){window.aaTurnstileToken=async()=>null;return;}\n  let widget=null, loading=null, pending=null, timer=null;\n  function load(){\n    if(loading)return loading;\n    loading=new Promise((resolve,reject)=>{\n      if(window.turnstile){resolve();return;}\n      const s=document.createElement('script');\n      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';\n      s.async=true;s.defer=true;s.onload=resolve;s.onerror=reject;\n      document.head.appendChild(s);\n    });\n    return loading;\n  }\n  window.aaTurnstileToken=async function(){\n    try{\n      await load();\n      if(widget===null){\n        let host=document.getElementById('aa-turnstile');\n        if(!host){\n          host=document.createElement('div');\n          host.id='aa-turnstile';\n          host.setAttribute('aria-hidden','true');\n          host.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden';\n          document.body.appendChild(host);\n        }\n        widget=window.turnstile.render('#aa-turnstile',{\n          sitekey:sitekey,\n          size:'invisible',\n          execution:'execute',\n          action:'track',\n          callback:function(token){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(token);\n          },\n          'error-callback':function(){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(null);\n          },\n          'expired-callback':function(){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(null);\n          }\n        });\n      }\n      return await new Promise(resolve=>{\n        if(pending){pending(null);pending=null;}\n        pending=resolve;\n        timer=setTimeout(()=>{if(pending){const done=pending;pending=null;done(null);}},12000);\n        window.turnstile.reset(widget);\n        window.turnstile.execute(widget);\n      });\n    }catch(e){return null;}\n  };\n})();";
+
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
 /* Firestore adalah sumber utama. Cache hanya akselerator dan tidak boleh memblokir pembacaan data. */
@@ -238,20 +240,28 @@ function finish(out) {
 
 async function home(request, env, ctx) {
   const res = await homeAsset(request, env);
-  let apps;
-  try { apps = await getApps(ctx); } catch (e) { return res; }
-  if (!apps.length) return res;
+  let apps = [];
+  try { apps = await getApps(ctx); }
+  catch (e) { console.error("[home] daftar aplikasi belum tersedia:", e && e.message || e); }
 
-  const ld = {
+  const ld = apps.length ? {
     "@context": "https://schema.org",
     "@type": "ItemList", "name": "Daftar Aplikasi", "numberOfItems": apps.length,
     "itemListElement": apps.map((a, i) => ({ "@type": "ListItem", "position": i + 1, "url": `${SITE}/${a.slug}`, "name": a.name }))
-  };
+  } : null;
 
-  return finish(new HTMLRewriter()
-    .on("#grid", { element(e) { e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true }); } })
-    .on("head", { element(e) { e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true }); } })
-    .transform(res));
+  let rw = new HTMLRewriter()
+    .on("head", { element(e) {
+      if (env.TURNSTILE_SITE_KEY) e.append(`<meta name="turnstile-site-key" content="${esc(env.TURNSTILE_SITE_KEY)}">`, { html: true });
+      if (ld) e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true });
+    }})
+    .on("body", { element(e) {
+      if (env.TURNSTILE_SITE_KEY) e.append(`<script>${TURNSTILE_CLIENT}</script>`, { html: true });
+    }});
+  if (apps.length) rw = rw.on("#grid", { element(e) {
+    e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true });
+  }});
+  return finish(rw.transform(res));
 }
 
 /* ---------- SEO otomatis per aplikasi ----------
@@ -359,7 +369,7 @@ function reviewBox(S) {
   return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
 }
 
-function standalonePage(apps, a, sd) {
+function standalonePage(apps, a, sd, siteKey) {
   const { url, title, d, image, ld } = appSeo(a);
   const specs = [["Diperbarui", fmtDate(a.updated)], ["Versi", a.version || "\u2014"], ["Minimum", osLabel(a) || "\u2014"], ["Ukuran", a.size || "\u2014"]]
     .map(([k, v]) => `<div class="sb"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
@@ -404,7 +414,20 @@ ${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}<
 ${reviewBox(S)}
 <p class="foot">${esc(S.copyright || "\u00a9 2026 Agen Aplikasi. Hak cipta dilindungi.")}</p>
 </main>
-<script>document.querySelector(".dl").addEventListener("click",function(){try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:this.dataset.id}),keepalive:true}).catch(function(){})}catch(e){}});document.querySelector(".kb").addEventListener("click",function(e){try{var r=new URL(document.referrer);if(history.length>1&&r.origin===location.origin&&r.pathname==="/"){e.preventDefault();history.back()}}catch(x){}})</script>
+<script>${siteKey ? TURNSTILE_CLIENT : ""}</script>
+<script>
+document.querySelector(".dl").addEventListener("click",async function(e){
+  const link=this, target=link.href, id=link.dataset.id;
+  e.preventDefault();
+  const tab=window.open("about:blank","_blank");
+  try{
+    const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;
+    if(token) fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:id,turnstileToken:token}),keepalive:true}).catch(function(){});
+  }catch(x){}
+  if(tab)tab.location.href=target;else location.href=target;
+});
+document.querySelector(".kb").addEventListener("click",function(e){try{var r=new URL(document.referrer);if(history.length>1&&r.origin===location.origin&&r.pathname==="/"){e.preventDefault();history.back()}}catch(x){}});
+</script>
 </body></html>`;
   return htmlResp(html);
 }
@@ -480,7 +503,30 @@ async function commitIncrements(items) {
   });
   if (!r.ok) throw new Error("firestore increment " + r.status);
 }
-async function trackPublic(request, ctx) {
+async function verifyTurnstile(token, request, env) {
+  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY || typeof token !== "string" || !token || token.length > 4096) return false;
+  try {
+    const form = new FormData();
+    form.append("secret", env.TURNSTILE_SECRET_KEY);
+    form.append("response", token);
+    const ip = request.headers.get("CF-Connecting-IP");
+    if (ip) form.append("remoteip", ip);
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      body: form
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    return result.success === true &&
+      result.hostname === "agenaplikasi.site" &&
+      result.action === "track";
+  } catch (e) {
+    console.error("[turnstile] verifikasi gagal:", e && e.message || e);
+    return false;
+  }
+}
+
+async function trackPublic(request, env, ctx) {
   const h = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
   const origin = request.headers.get("Origin");
   if (origin && origin !== SITE) return new Response(JSON.stringify({ ok: false }), { status: 403, headers: h });
@@ -488,6 +534,9 @@ async function trackPublic(request, ctx) {
   try { body = await request.json(); } catch { return new Response(JSON.stringify({ ok: false }), { status: 400, headers: h }); }
   const type = body && body.t;
   if (type !== "visit" && type !== "download") return new Response(JSON.stringify({ ok: false }), { status: 400, headers: h });
+  if (!(await verifyTurnstile(body.turnstileToken, request, env))) {
+    return new Response(JSON.stringify({ ok: false, error: "turnstile_failed" }), { status: 403, headers: h });
+  }
 
   try {
     const field = type === "visit" ? "visits" : "downloads";
@@ -567,7 +616,7 @@ export default {
     }
     if (p === "/api/track") {
       if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { "Allow": "POST" } });
-      return await trackPublic(request, ctx);
+      return await trackPublic(request, env, ctx);
     }
     if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
 
@@ -616,7 +665,7 @@ export default {
         if (a) {
           if (p !== "/" + a.slug) return redirect("/" + a.slug + url.search);
           const sd = await getSiteCached(ctx).catch(() => null);
-          return standalonePage(apps, a, sd);
+          return standalonePage(apps, a, sd, env.TURNSTILE_SITE_KEY);
         }
       }
     } catch (e) {
