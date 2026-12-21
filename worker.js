@@ -203,7 +203,7 @@ const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="i
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
 const hot = a => a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">NEW</span>` : "";
-const card = (a, i) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">Unduh</a></article>`;
+const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -245,6 +245,36 @@ function finish(out) {
   return r;
 }
 
+/* Format teks halaman dari Admin: sama dengan fmt() di index.html. */
+const fmt = (tx, faq) => { let h = "", ul = false, p = [], open = false;
+  const lk = s => s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  const fp = () => { if (p.length) { h += "<p>" + lk(p.join(" ")) + "</p>"; p = []; } }, fu = () => { if (ul) { h += "</ul>"; ul = false; } };
+  esc(tx || "").split("\n").forEach(l => { l = l.trim(); if (!l) { fp(); fu(); return; }
+    if (l.startsWith("## ")) { fp(); fu(); if (faq) { if (open) h += "</details>"; h += "<details><summary>" + lk(l.slice(3)) + "</summary>"; open = true; } else h += "<h3>" + lk(l.slice(3)) + "</h3>"; return; }
+    if (l.startsWith("- ")) { fp(); if (!ul) { h += "<ul>"; ul = true; } h += "<li>" + lk(l.slice(2)) + "</li>"; return; }
+    fu(); p.push(l); });
+  fp(); fu(); if (open) h += "</details>"; return h; };
+
+/* Teks dan tautan dari Admin dimasukkan ke beranda di server, agar pengunjung dan Google membaca isi yang sama. */
+function applyAdmin(rw, sd) {
+  const S = sd.site || {}, L = sd.links || {}, P = sd.pages || {};
+  const on = (sel, fn) => rw.on(sel, { element: fn });
+  const text = (id, v) => { if (v) on("#" + id, e => e.setInnerContent(String(v))); };
+  for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jgt", "btnGroup"], ["jct", "btnChannel"]]) text(id, S[k]);
+  if ("statNum" in S) { text("snum", S.statNum); text("slbl", S.statLabel); }
+  if (S.tagline && !/^Kumpulan\b/i.test(S.tagline.trim())) on("#st", e => e.setInnerContent(String(S.tagline).split("|").map(l => "<span>" + esc(l.trim()) + "</span>").join(""), { html: true }));
+  if (S.searchPh) on("#q", e => { e.setAttribute("placeholder", S.searchPh); e.setAttribute("aria-label", S.searchPh); });
+  if (S.stars !== undefined && S.stars !== "") on("#stars", e => e.setInnerContent(starsHtml(Number(S.stars)), { html: true }));
+  for (const [id, u] of [["jc", L.community], ["jg", L.group]]) if (safe(u) !== "#") on("#" + id, e => { e.setAttribute("href", u); e.removeAttribute("hidden"); });
+  for (const k of ["about", "download", "install", "privacy", "faq", "reviews"]) {
+    let title = P["t_" + k], body = String(P["b_" + k] || "").trim();
+    if (title) on('.nav [data-i="' + k + '"]', e => e.setInnerContent(String(title)));
+    const m = body.match(/^#[ \t]+([^\n]+)\n?/);
+    if (m) { title = m[1].trim(); body = body.slice(m[0].length).trim(); }
+    if (body && title) on("#i-" + k, e => e.setInnerContent("<h2>" + esc(title) + "</h2>" + fmt(body, k === "faq"), { html: true }));
+  }
+}
+
 async function home(request, env, ctx) {
   const res = await homeAsset(request, env);
   let apps = [];
@@ -265,8 +295,10 @@ async function home(request, env, ctx) {
     .on("body", { element(e) {
       if (env.TURNSTILE_SITE_KEY) e.append(`<script>${TURNSTILE_CLIENT}</script>`, { html: true });
     }});
+  const sd = await getSiteCached(ctx).catch(() => null);
+  if (sd) applyAdmin(rw, sd);
   if (apps.length) rw = rw.on("#grid", { element(e) {
-    e.setInnerContent(apps.slice(0, HOME_COUNT).map(card).join(""), { html: true });
+    e.setInnerContent(apps.slice(0, HOME_COUNT).map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard)).join(""), { html: true });
   }});
   return finish(rw.transform(res));
 }
@@ -451,7 +483,7 @@ async function infoPage(path, request, env, ctx) {
   if (key) {
     const sd = await getSiteCached(ctx).catch(() => null), P = (sd && sd.pages) || {};
     title = P["t_" + key] || name;
-    if ((P["b_" + key] || "").trim()) body = fa(P["b_" + key]);
+    if ((P["b_" + key] || "").trim()) body = fmt(P["b_" + key].trim().replace(/^#[ \t]+[^\n]+\n?/, ""), key === "faq");
     else {
       const h = await (await homeAsset(request, env)).text();
       const m = h.match(new RegExp('<div class="isec" id="i-' + key + '" hidden>([\\s\\S]*?)<div class="isec" id='));
