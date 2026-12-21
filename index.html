@@ -380,7 +380,7 @@ function applyPages(x){["about","download","install","privacy","faq","reviews"].
 /* tampilkan data tersimpan di perangkat lebih dulu */
 const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips();render();}
 [["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
-const post=o=>{try{fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};
+const post=async o=>{try{const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;if(!token)return false;const r=await fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...o,turnstileToken:token}),keepalive:true});return r.ok}catch(e){return false}};
 $("q").addEventListener("input",()=>{limit=PAGE;render()});
 $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;limit=PAGE;chips();render()}});
 $("more").addEventListener("click",()=>{limit+=PAGE;render()});
