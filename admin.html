@@ -91,16 +91,16 @@ button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{back
 <script type="module">
 import {app} from "./firebase-config.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let editId=null,items=[],started=false,slugTouched=false;
 /* Slug: aturan sama persis dengan worker.js (slugify + RESERVED) */
-const RES=new Set(["admin","api","app","icon","kategori","sitemap","sitemap-pages","sitemap-apps","sitemap-categories","robots","video-promo","logo","favicon","apple-touch-icon","manifest","sw","worker","firebase-config","assets","index"]);
+const RES=new Set(["tentang","panduan-unduh","panduan-instal","faq","kebijakan-privasi","semua-aplikasi","admin","api","app","icon","kategori","sitemap","sitemap-pages","sitemap-apps","sitemap-categories","robots","video-promo","logo","favicon","apple-touch-icon","manifest","sw","worker","firebase-config","assets","index"]);
 const slug=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/,"");
 /* Slug yang berlaku sekarang untuk tiap aplikasi (algoritma worker: slug tersimpan dulu, lalu dari nama; aplikasi nonaktif terakhir) */
 function effSlugs(list){const seen=new Set(RES),m=new Map();const sorted=list.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")||a.id.localeCompare(b.id));
- const run=arr=>[true,false].forEach(ex=>arr.forEach(a=>{const st=a.slug?slug(a.slug):"";if(!!st!==ex)return;let s=st||slug(a.name)||"app";if(seen.has(s))s+="-"+a.id.slice(0,4).toLowerCase();seen.add(s);m.set(a.id,s);}));
+ const run=arr=>[true,false].forEach(ex=>arr.forEach(a=>{const st=a.slug?slug(a.slug):"";if(!!st!==ex)return;let s=st||slug(a.name)||"app";const b=s;if(seen.has(s))s=b+"-"+a.id.slice(0,6).toLowerCase();for(let n=2;seen.has(s);n++)s=b+"-"+n;seen.add(s);m.set(a.id,s);}));
  run(sorted.filter(a=>a.name&&a.active!==false));run(sorted.filter(a=>!(a.name&&a.active!==false)));return m;}
 const taken=(s,ex)=>{const m=effSlugs(items);return items.some(o=>o.id!==ex&&(slug(o.slug||"")===s||m.get(o.id)===s));};
 const uniq=(s,ex)=>{if(!s||(!RES.has(s)&&!taken(s,ex)))return s;let n=2;while(RES.has(s+"-"+n)||taken(s+"-"+n,ex))n++;return s+"-"+n;};
@@ -239,6 +239,6 @@ $("sv").onclick=async()=>{
   if(old&&old!==s&&!confirm("Slug diubah dari \""+old+"\" menjadi \""+s+"\". Alamat lama tidak akan bisa dibuka lagi dan tautan yang sudah dibagikan akan menghasilkan 404. Lanjutkan?"))return;}
  const icon0=iconData||oldIcon,isImg=/^data:image\//.test(icon0),old0=editId?(items.find(i=>i.id===editId)||{}):{},meta={hasIcon:isImg,iconText:isImg?"":icon0,iconVer:iconData?Date.now().toString(36):(old0.iconVer||(isImg?Date.now().toString(36):""))};
  const data={...meta,name,cat:$("k").value.trim()||"Lainnya",icon:iconData||oldIcon,url,about:$("ab").value.trim(),updated:$("up").value,version:$("vr").value.trim(),minOs:$("mo").value.trim(),size:$("sz").value.trim(),slug:s,seoTitle:$("seot").value.trim(),seoDesc:$("seod").value.trim(),active:$("act").checked};
- try{if(editId)await setDoc(doc(db,"apps",editId),data,{merge:true});else await addDoc(collection(db,"apps"),{...data,clicks:0});reset();$("msg").textContent="";showTab("tl");await afterChange();}
+ try{if(editId)await setDoc(doc(db,"apps",editId),old0.draft&&data.active?{...data,draft:false,createdAt:serverTimestamp()}:data,{merge:true});else await addDoc(collection(db,"apps"),{...data,clicks:0,...(data.active?{createdAt:serverTimestamp()}:{draft:true})});reset();$("msg").textContent="";showTab("tl");await afterChange();}
  catch(e){$("msg").textContent="Gagal menyimpan. Pastikan akun ini adalah admin di aturan Firestore.";}};
 </script></body></html>
