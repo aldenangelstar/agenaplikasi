@@ -386,7 +386,7 @@ h2{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercas
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rc{background:#111;border:1px solid #2a2412;border-radius:12px;padding:10px 6px;text-align:center}.ri{display:flex;width:56px;height:56px;margin:0 auto 6px;border-radius:14px;overflow:hidden;align-items:center;justify-content:center;font-size:28px;background:#181818}.ri img{width:100%;height:100%;object-fit:cover}
 .rn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
-.foot{margin:20px 0 8px;text-align:center;font-size:13px;color:#9b9686}.foot a{color:#e6b422}
+.foot{margin:20px 0 8px;text-align:center;font-size:13px;color:#9b9686}.foot a{display:block;padding:7px 0;color:#e6b422}
 .join{display:flex;gap:10px}.jb{flex:1;text-align:center;padding:12px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}.jb svg{width:20px;height:20px;flex:none}.jb.alt{background:transparent;border:1px solid #e6b422;color:#e6b422}
 .box{background:#111;border:1px solid #2a2412;border-radius:16px;padding:18px;margin:20px 0}.box h2{margin:0 0 8px;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f4f1e8}.box p{margin:0 0 12px;color:#a7a79f;font-size:.9rem}.stars{display:flex;gap:4px;margin-bottom:10px}.stars svg{width:26px;height:26px;fill:#e6b422;stroke:#e6b422;stroke-width:1.5;stroke-linejoin:round}.stats{margin:16px 0 0}.stats div{background:#1a1607;border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:1.3rem;color:#e6b422}.stats small{color:#a7a79f;font-size:.75rem}`;
 
@@ -444,7 +444,7 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <style>${PAGE_CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head><body>
-<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Koleksi Apk</a></header>
+<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
 <section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${hot(a)}${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
@@ -475,7 +475,7 @@ document.querySelector(".kb").addEventListener("click",function(e){try{var r=new
 }
 
 /* Halaman informasi yang bisa dirayapi. Isi diambil dari index.html, atau dari teks Admin bila diisi. */
-const INFO = {"semua-aplikasi": ["", "Koleksi Apk"], "tentang": ["about", "Tentang Agen Aplikasi"], "panduan-unduh": ["download", "Panduan Unduh"], "panduan-instal": ["install", "Panduan Instal"], "faq": ["faq", "Pertanyaan Umum (FAQ)"], "kebijakan-privasi": ["privacy", "Kebijakan Privasi"]};
+const INFO = {"semua-aplikasi": ["", "Semua Aplikasi"], "tentang": ["about", "Tentang Agen Aplikasi"], "panduan-unduh": ["download", "Panduan Unduh"], "panduan-instal": ["install", "Panduan Instal"], "kebijakan-privasi": ["privacy", "Kebijakan Privasi"], "faq": ["faq", "Pertanyaan Umum (FAQ)"]};
 async function infoPage(path, request, env, ctx) {
   const [key, name] = INFO[path];
   const url = `${SITE}/${path}`;
@@ -497,8 +497,8 @@ async function infoPage(path, request, env, ctx) {
   const d = key ? `${title}: ` + body.replace(/<[^>]+>/g, " ").replace(/&[#a-z0-9]+;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "Daftar lengkap aplikasi dan game di Agen Aplikasi, diurutkan dari yang terbaru.";
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
-  const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(v[1])}</a>`).join(" · ");
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a><a class="back" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}">← Kembali</a></header><main class="wrap"><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+  const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(v[1])}</a>`).join("");
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
 function notFound() {
