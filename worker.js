@@ -444,7 +444,7 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <style>${PAGE_CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head><body>
-<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
+<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Koleksi Apk</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
 <section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${hot(a)}${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
@@ -475,7 +475,7 @@ document.querySelector(".kb").addEventListener("click",function(e){try{var r=new
 }
 
 /* Halaman informasi yang bisa dirayapi. Isi diambil dari index.html, atau dari teks Admin bila diisi. */
-const INFO = {"semua-aplikasi": ["", "Semua Aplikasi"], "tentang": ["about", "Tentang Agen Aplikasi"], "panduan-unduh": ["download", "Panduan Unduh"], "panduan-instal": ["install", "Panduan Instal"], "faq": ["faq", "Pertanyaan Umum (FAQ)"], "kebijakan-privasi": ["privacy", "Kebijakan Privasi"]};
+const INFO = {"semua-aplikasi": ["", "Koleksi Apk"], "tentang": ["about", "Tentang Agen Aplikasi"], "panduan-unduh": ["download", "Panduan Unduh"], "panduan-instal": ["install", "Panduan Instal"], "faq": ["faq", "Pertanyaan Umum (FAQ)"], "kebijakan-privasi": ["privacy", "Kebijakan Privasi"]};
 async function infoPage(path, request, env, ctx) {
   const [key, name] = INFO[path];
   const url = `${SITE}/${path}`;
@@ -498,7 +498,7 @@ async function infoPage(path, request, env, ctx) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
   const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(v[1])}</a>`).join(" · ");
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a></header><main class="wrap"><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a><a class="back" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}">← Kembali</a></header><main class="wrap"><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
 function notFound() {
