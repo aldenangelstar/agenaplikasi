@@ -50,6 +50,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;transition:border-color .2s}
 .card:hover{border-color:#e6b422}
 .card{position:relative}.hot{position:absolute;top:7px;right:7px;display:flex;align-items:center;justify-content:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;z-index:1}
+.icw{position:relative;flex:none}.rb{position:absolute;top:-5px;right:-5px;width:80%;height:80%;overflow:hidden;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}.rb b{position:absolute;left:60%;top:40%;width:150%;height:13px;transform:translate(-50%,-50%) rotate(45deg);display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ff6a5c 0,#ee1b1b 30%,#d40d0d 65%,#930505 100%);color:#fff;font:900 clamp(7px,2vw,8.5px)/1 Roboto,system-ui,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.4);white-space:nowrap;z-index:1}.rb::before,.rb::after{content:'';position:absolute;width:5px;height:5px;background:#5c0202;clip-path:polygon(0 0,100% 100%,0 100%)}.rb::before{top:0;left:calc(20% - 9px)}.rb::after{right:0;bottom:calc(20% - 9px)}
 .ico{overflow:hidden;width:clamp(56px,17vw,72px);height:clamp(56px,17vw,72px);aspect-ratio:1/1;border-radius:14px;display:grid;place-items:center;font-size:28px;background:var(--chip);flex:none}
 .ico img{width:100%;height:100%;object-fit:cover;display:block}
 .card h3{font-size:clamp(.62rem,2.8vw,.82rem);font-weight:900;text-transform:uppercase;line-height:1.25;margin:0;width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
@@ -119,7 +120,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet"></noscript>
 </head>
 <body>
-<details id="hm"><summary aria-label="Menu"><i></i><i></i><i></i></summary><nav aria-label="Menu"><a href="/">Beranda</a><a href="#q">Jelajahi</a><a href="/semua-aplikasi">Semua Aplikasi</a><a href="#sr">Ulasan Pengguna</a><a href="#komunitas">Hubungi Kami</a><a href="/tentang">Tentang Kami</a><a href="/panduan-unduh">Panduan Unduh</a><a href="/panduan-instal">Panduan Instal</a><a href="/kebijakan-privasi">Kebijakan Privasi</a><a href="/faq">FAQ</a></nav></details>
+<details id="hm"><summary aria-label="Menu"><i></i><i></i><i></i></summary><nav aria-label="Menu"><a href="/">Beranda</a><a href="#q">Cari</a><a href="/semua-aplikasi">Semua Aplikasi</a><a href="#sr">Ulasan Pengguna</a><a href="#komunitas">Hubungi Kami</a><a href="/tentang">Tentang Kami</a><a href="/panduan-unduh">Panduan Unduh</a><a href="/panduan-instal">Panduan Instal</a><a href="/kebijakan-privasi">Kebijakan Privasi</a><a href="/faq">FAQ</a></nav></details>
 <div class="wrap">
   <header id="beranda">
     <img class="logo" id="lg" src="/logo.png" alt="Logo Agen Aplikasi" width="40" height="40">
@@ -322,7 +323,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 
 <nav class="bn" aria-label="Navigasi utama">
   <a href="#beranda" data-s="beranda" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Beranda</a>
-  <a href="#q" id="bnj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Jelajahi</a>
+  <a href="#q" id="bnj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Cari</a>
   <a href="#katalog" data-s="katalog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Semua Aplikasi</a>
   <a href="#komunitas" data-s="komunitas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Hubungi Kami</a>
   <button type="button" id="bnt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Tentang</button>
@@ -353,7 +354,8 @@ const TX={btnCard:"Unduh"};
 let APPS=[],cat="All",loaded=false;
 /* Harus di atas render(): waktu server jadi acuan badge NEW. */
 let skew=0;const now=()=>Date.now()+skew;
-const hot=a=>a.created&&now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">NEW</span>':"";
+const rb=a=>a.terbaru===true?'<span class="rb"><b>TERBARU</b></span>':"";
+const hot=a=>a.terbaru!==true&&a.created&&now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">NEW</span>':"";
 const hv=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ico=(a,lz)=>{const i=String(a.icon||"");return i.startsWith("data:image/")||i==="img"?'<img src="/icon/'+encodeURIComponent(a.id)+(a.iv||i.startsWith("data:image/")?'?v='+(a.iv||hv(i)):'')+'" alt="Ikon '+esc(a.name||"")+'" width="72" height="72"'+(lz?' loading="lazy"':'')+' decoding="async" onerror="this.replaceWith(document.createTextNode(\'📱\'))">':esc(i||"📱")};
 /* Daftar slug yang dicadangkan: harus sama dengan RESERVED di worker.js dan RES di admin.html */
@@ -367,7 +369,7 @@ function render(){
  if(!APPS.length&&!loaded)return;
  const q=$("q").value.trim().toLowerCase();
  const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
- $("grid").innerHTML=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
+ $("grid").innerHTML=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="icw"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div>'+rb(a)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
  $("empty").hidden=list.length>0;}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
 function stars(n){n=Math.max(0,Math.min(5,Math.round((n||0)*2)/2));let h="";for(let i=1;i<=5;i++){const f=n>=i?"var(--accent)":n>=i-.5?"url(#hs)":"none";h+='<svg viewBox="0 0 24 24">'+(n===i-.5?'<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>':"")+'<path fill="'+f+'" d="'+SP+'"/></svg>'}$("stars").innerHTML=h}
