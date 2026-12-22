@@ -38,7 +38,7 @@ h1{font-weight:900;font-size:1.25rem;margin:0;line-height:1.2;letter-spacing:.06
 .sub{margin:2px 0 0;color:var(--muted);font-size:.82rem;line-height:1.35}
 .tools{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
 input[type=search]{width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit}
-input[type=search]::placeholder{color:var(--muted)}
+input[type=search]::placeholder{color:var(--muted);font-weight:900;text-transform:uppercase;font-size:clamp(.72rem,3.4vw,.85rem);letter-spacing:.04em}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .chip{flex:none;border:1px solid #5a4713;background:var(--chip);color:var(--ink);padding:7px 14px;border-radius:999px;font:inherit;font-size:.88rem;cursor:pointer}
@@ -65,7 +65,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;line-height:1.6}foote
 #idlg h2{margin:0 0 10px;color:var(--accent)}
 #idlg h3{color:var(--accent)}
 #idlg p,#idlg li{font-size:.9rem;color:var(--muted)}
-#idlg a{color:var(--accent)}
+#idlg a{color:var(--accent)}#idlg{padding-top:0}.ixbar{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;margin:0 -20px;padding:10px 10px 6px;background:var(--surface)}#ix{width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);cursor:pointer}#ix svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 #idlg details{background:var(--chip);border-radius:10px;padding:10px;margin-bottom:8px}
 #idlg summary{cursor:pointer;color:var(--ink);font-weight:500}
 .chips,.nav{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
@@ -94,7 +94,7 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 .box .join .btn span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.box .join{gap:8px}.box .join .btn{padding:9px 7px;font-size:.78rem;gap:6px}}
 .bn{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:rgba(10,10,10,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.bn a,.bn button{flex:1;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;background:none;border:0;color:var(--muted);font:inherit;font-size:.66rem;white-space:nowrap;border-radius:0;text-decoration:none;cursor:pointer}
+.bn a,.bn button{flex:1 1 auto;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;background:none;border:0;color:var(--muted);font:inherit;font-size:.66rem;white-space:nowrap;border-radius:0;text-decoration:none;cursor:pointer}
 #st span{display:block}
 .bn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bn [aria-current=true]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
@@ -119,7 +119,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 <noscript><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet"></noscript>
 </head>
 <body>
-<details id="hm"><summary aria-label="Menu"><i></i><i></i><i></i></summary><nav aria-label="Menu"><a href="/">Beranda</a><a href="#q">Jelajahi</a><a href="/semua-aplikasi">Koleksi Apk</a><a href="#sr">Ulasan Pengguna</a><a href="#komunitas">Hubungi Kami</a><a href="/tentang">Tentang Kami</a><a href="/panduan-unduh">Panduan Unduh</a><a href="/panduan-instal">Panduan Instal</a><a href="/kebijakan-privasi">Kebijakan Privasi</a><a href="/faq">FAQ</a></nav></details>
+<details id="hm"><summary aria-label="Menu"><i></i><i></i><i></i></summary><nav aria-label="Menu"><a href="/">Beranda</a><a href="#q">Jelajahi</a><a href="/semua-aplikasi">Semua Aplikasi</a><a href="#sr">Ulasan Pengguna</a><a href="#komunitas">Hubungi Kami</a><a href="/tentang">Tentang Kami</a><a href="/panduan-unduh">Panduan Unduh</a><a href="/panduan-instal">Panduan Instal</a><a href="/kebijakan-privasi">Kebijakan Privasi</a><a href="/faq">FAQ</a></nav></details>
 <div class="wrap">
   <header id="beranda">
     <img class="logo" id="lg" src="/logo.png" alt="Logo Agen Aplikasi" width="40" height="40">
@@ -191,6 +191,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 
 
   <dialog id="idlg" aria-label="Informasi">
+    <div class="ixbar"><button type="button" id="ix" aria-label="Tutup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="isec" id="i-about" hidden>
       <h2>Tentang Agen Aplikasi</h2>
       <p>Agen Aplikasi merupakan direktori informasi APK gacor yang membantu pengunjung menemukan informasi aplikasi dan game pilihan. Kami menyajikan ulasan mengenai fitur, versi, ukuran file, kompatibilitas perangkat, kategori, serta pembaruan aplikasi.</p><p>Melalui penyajian informasi yang terstruktur, pengunjung dapat mengenal berbagai aplikasi, membaca ulasan, dan menemukan referensi berdasarkan kategori serta kebutuhan perangkat.</p>
@@ -316,14 +317,13 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
       <h2>Ulasan dan Informasi APK gacor</h2>
       <p>Jelajahi informasi APK gacor dan aplikasi pilihan melalui pembahasan kategori, fungsi, fitur, versi, ukuran file, kompatibilitas perangkat, serta pembaruan. Setiap ulasan disusun berdasarkan riset dan peninjauan informasi yang tersedia. Pengalaman dan pendapat komunitas dapat menjadi referensi tambahan untuk mengenal aplikasi sebelum mengunduhnya.</p>
     </div>
-    <div class="row"><button class="btn alt" id="ix">Tutup</button></div>
   </dialog>
 </div>
 
 <nav class="bn" aria-label="Navigasi utama">
   <a href="#beranda" data-s="beranda" aria-current="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Beranda</a>
   <a href="#q" id="bnj"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Jelajahi</a>
-  <a href="#katalog" data-s="katalog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Koleksi Apk</a>
+  <a href="#katalog" data-s="katalog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Semua Aplikasi</a>
   <a href="#komunitas" data-s="komunitas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.5 0 4.5 2 4.5 5"/></svg>Hubungi Kami</a>
   <button type="button" id="bnt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>Tentang</button>
 </nav>
@@ -376,7 +376,7 @@ function applyCard(x){if(x.btnCard)TX.btnCard=x.btnCard;
  if(x.searchPh){$("q").placeholder=x.searchPh;$("q").setAttribute("aria-label",x.searchPh)}
  if(APPS.length)render();}
 function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\b/i.test(x.tagline.trim()))$("st").innerHTML=String(x.tagline).split("|").map(l=>"<span>"+esc(l.trim())+"</span>").join("");t("fh",x.siteName);t("fi",x.footerIntro);t("fd",x.disclaimer);t("fc",x.copyright);
- t("katalog",x.secCatalog);if(x.allBtn&&!/semua aplikasi/i.test(x.allBtn)){const nav=document.querySelector('.bn [data-s="katalog"]');if(nav&&nav.lastChild)nav.lastChild.textContent=x.allBtn;}t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
+ t("katalog",x.secCatalog);if(x.allBtn&&!/semua aplikasi|^koleksi apk$/i.test(x.allBtn)){const nav=document.querySelector('.bn [data-s="katalog"]');if(nav&&nav.lastChild)nav.lastChild.textContent=x.allBtn;}t("sr",x.secReviews);t("srp",x.reviewsText);t("si",x.secInfo);t("sk",x.secCommunity);t("skp",x.communityText);t("jgt",x.btnGroup);t("jct",x.btnChannel);
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;}}
