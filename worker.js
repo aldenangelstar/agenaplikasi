@@ -2,7 +2,7 @@ const PROJECT = "agen-aplikasi";
 const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
-const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
+const FIELDS = ["terbaru", "name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
 // Semua aplikasi aktif dirender pada halaman utama; tanpa infinite scroll atau paginasi.
 const HOME_TITLE = "Agen Aplikasi";
 const APPS_KEY = "https://cache.local/apps-v5";
@@ -202,8 +202,9 @@ const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="i
 
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
-const hot = a => a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">NEW</span>` : "";
-const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+const rb = a => a.terbaru === true ? '<span class="rb"><b>TERBARU</b></span>' : "";
+const hot = a => a.terbaru !== true && a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">NEW</span>` : "";
+const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div>${rb(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -367,14 +368,15 @@ function appSeo(a) {
 /* ---------- Halaman mandiri /slug ----------
    HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
    Beranda tidak disentuh sama sekali. */
-const PAGE_CSS = `.hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;margin-bottom:4px}
+const PAGE_CSS = `.icw{position:relative;flex:none}.rb{position:absolute;top:-5px;right:-5px;width:80%;height:80%;overflow:hidden;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}.rb b{position:absolute;left:60%;top:40%;width:150%;height:13px;transform:translate(-50%,-50%) rotate(45deg);display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ff6a5c 0,#ee1b1b 30%,#d40d0d 65%,#930505 100%);color:#fff;font:900 clamp(7px,2vw,8.5px)/1 Roboto,system-ui,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.4);white-space:nowrap;z-index:1}.rb::before,.rb::after{content:'';position:absolute;width:5px;height:5px;background:#5c0202;clip-path:polygon(0 0,100% 100%,0 100%)}.rb::before{top:0;left:calc(20% - 9px)}.rb::after{right:0;bottom:calc(20% - 9px)}
+.hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;margin-bottom:4px}
 *{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
 .back{font-size:13px;font-weight:700;border:1px solid #e6b422;color:#e6b422;padding:7px 12px;border-radius:999px;white-space:nowrap}
 .wrap{max-width:720px;margin:0 auto;padding:16px}
 .kb{display:inline-flex;align-items:center;gap:8px;margin:4px 0 14px;padding:9px 20px 9px 14px;border-radius:999px;background:transparent;border:1px solid #e6b422;color:#e6b422;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}.kb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.hero{display:flex;gap:16px;align-items:center}
+.hero{display:flex;gap:16px;align-items:center}.hero>div{min-width:0}.nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.nm h1{margin:0;min-width:0;overflow-wrap:anywhere}.nm .hot{margin:0}
 .ico{width:96px;height:96px;flex:none;border-radius:22px;background:#111;border:1px solid #2a2412;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
 h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
 .cat{display:inline-flex;align-items:center;gap:6px;color:#e6b422;font-size:13px;font-weight:700}.cat svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -447,7 +449,7 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
-<section class="hero"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div><div><h1>${esc(a.name)}</h1>${hot(a)}${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
+<section class="hero"><div class="icw"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div>${rb(a)}</div><div><div class="nm"><h1>${esc(a.name)}</h1>${hot(a)}</div>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
 ${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about)}</div></section>` : ""}
@@ -737,7 +739,7 @@ export default {
 
       if (p === "/api/apps") {
         const apps = await getApps(ctx);
-        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv, created: a.created }))), { headers: { "X-Now": String(Date.now()), ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        return new Response(JSON.stringify(apps.map(a => ({ id: a.id, slug: a.slug, name: a.name, cat: a.cat, desc: a.desc, version: a.version, size: a.size, minOs: a.minOs, updated: a.updated, url: a.url, icon: a.img ? "img" : a.emoji, iv: a.iv, created: a.created, terbaru: a.terbaru === true }))), { headers: { "X-Now": String(Date.now()), ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } });
       }
 
       /* Tampilan rapi sitemap di browser (satu URL per baris). Crawler mengabaikannya. */
