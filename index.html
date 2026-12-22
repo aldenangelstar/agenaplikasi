@@ -71,7 +71,7 @@ footer{margin-top:40px;color:var(--muted);font-size:.85rem;line-height:1.6}foote
 .chips,.nav{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar,.nav::-webkit-scrollbar{display:none;width:0;height:0}
 .sk{pointer-events:none}.sk .ico,.sk .l{background:linear-gradient(90deg,#1a1607 25%,#2a220c 50%,#1a1607 75%);background-size:200% 100%;animation:sh 1.2s linear infinite}.sk .l{height:12px;border-radius:6px;width:70%}@keyframes sh{to{background-position:-200% 0}}
-.more{display:flex;justify-content:center;margin-top:14px}.more .btn{flex:none;padding:10px 28px}
+
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 #beranda,#kategori,#katalog,#komunitas,#informasi,#kepercayaan{scroll-margin-top:12px}
 h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:8px 0 12px}
@@ -155,7 +155,6 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
     <article class="card sk" aria-hidden="true"><div class="ico"></div><div class="l"></div><div class="l" style="height:30px;width:100%"></div></article>
     <article class="card sk" aria-hidden="true"><div class="ico"></div><div class="l"></div><div class="l" style="height:30px;width:100%"></div></article>
   </div>
-  <div class="more"><button class="btn alt" id="more" hidden>Muat lebih banyak</button></div>
   <p class="empty" id="empty" hidden>Tidak ada hasil. Coba kata kunci atau kategori lain.</p>
 
 
@@ -350,9 +349,8 @@ addEventListener("scroll",function(){if(!tk)tk=requestAnimationFrame(act)},{pass
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LS={g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){try{localStorage.removeItem(k)}catch(_){}}}};
-const PAGE=24;
 const TX={btnCard:"Unduh"};
-let APPS=[],cat="All",limit=PAGE,loaded=false;
+let APPS=[],cat="All",loaded=false;
 const hv=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ico=(a,lz)=>{const i=String(a.icon||"");return i.startsWith("data:image/")||i==="img"?'<img src="/icon/'+encodeURIComponent(a.id)+(a.iv||i.startsWith("data:image/")?'?v='+(a.iv||hv(i)):'')+'" alt="Ikon '+esc(a.name||"")+'" width="72" height="72"'+(lz?' loading="lazy"':'')+' decoding="async" onerror="this.replaceWith(document.createTextNode(\'📱\'))">':esc(i||"📱")};
 /* Daftar slug yang dicadangkan: harus sama dengan RESERVED di worker.js dan RES di admin.html */
@@ -366,8 +364,8 @@ function render(){
  if(!APPS.length&&!loaded)return;
  const q=$("q").value.trim().toLowerCase();
  const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
- $("grid").innerHTML=list.slice(0,limit).map((a,i)=>'<article class="card">'+hot(a)+'<div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
- $("empty").hidden=list.length>0;$("more").hidden=list.length<=limit;}
+ $("grid").innerHTML=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
+ $("empty").hidden=list.length>0;}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
 function stars(n){n=Math.max(0,Math.min(5,Math.round((n||0)*2)/2));let h="";for(let i=1;i<=5;i++){const f=n>=i?"var(--accent)":n>=i-.5?"url(#hs)":"none";h+='<svg viewBox="0 0 24 24">'+(n===i-.5?'<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>':"")+'<path fill="'+f+'" d="'+SP+'"/></svg>'}$("stars").innerHTML=h}
 const t=(i,v)=>{const e=$(i);if(v&&e)e.textContent=v};
@@ -392,28 +390,28 @@ function applyPages(x){["about","download","install","privacy","faq","reviews"].
 const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips();render();}
 [["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
 const post=async o=>{try{const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;if(!token)return false;const r=await fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...o,turnstileToken:token}),keepalive:true});return r.ok}catch(e){return false}};
-$("q").addEventListener("input",()=>{limit=PAGE;render()});
-$("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;limit=PAGE;chips();render()}});
-$("more").addEventListener("click",()=>{limit+=PAGE;render()});
-/* Infinite scroll; tombol "lainnya" tetap ada sebagai cadangan. */
-if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$("more").hidden){limit+=PAGE;render();io.unobserve($("more"));requestAnimationFrame(()=>io.observe($("more")))}},{rootMargin:"300px"});io.observe($("more"))}
+$("q").addEventListener("input",render);
+$("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;chips();render()}});
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false)).sort((x,y)=>(y.created||0)-(x.created||0)||String(x.id).localeCompare(String(y.id)));
 /* Waktu server (header X-Now) menjadi acuan badge HOT, bukan jam perangkat. */
 let skew=0;const now=()=>Date.now()+skew;
 const hot=a=>a.created&&now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">NEW</span>':"";
 setInterval(()=>document.querySelectorAll(".hot[data-h]").forEach(e=>{if(now()>=+e.dataset.h)e.remove()}),6e4);
-let appsSignature="",siteSignature="";
+let appsSignature="",siteSignature="",appsRefreshPromise=null,siteRefreshPromise=null;
 function refreshApps(){
- return fetch("/api/apps",{cache:"no-store"}).then(r=>{const t=+r.headers.get("X-Now");if(t)skew=t-Date.now();return r.ok?r.json():null}).then(j=>{
+ if(appsRefreshPromise)return appsRefreshPromise;
+ appsRefreshPromise=fetch("/api/apps",{cache:"no-store"}).then(r=>{const t=+r.headers.get("X-Now");if(t)skew=t-Date.now();return r.ok?r.json():null}).then(j=>{
   if(!Array.isArray(j))return false;
   const signature=JSON.stringify(j);
   loaded=true;
   if(signature!==appsSignature){appsSignature=signature;APPS=sortA(j);LS.s("aa_apps2",APPS);chips();render();}
   return true;
- }).catch(()=>false);
+ }).catch(()=>false).finally(()=>{appsRefreshPromise=null;});
+ return appsRefreshPromise;
 }
 function refreshSite(){
- return fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+ if(siteRefreshPromise)return siteRefreshPromise;
+ siteRefreshPromise=fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j)return false;
   const signature=JSON.stringify(j);
   if(signature===siteSignature)return true;
@@ -421,7 +419,8 @@ function refreshSite(){
   const l=j.links||{},st=j.site||{},pg=j.pages||{};
   LS.s("aa_links2",l);applyLinks(l);LS.s("aa_site2",st);applySite(st);LS.s("aa_pages2",pg);applyPages(pg);
   return true;
- }).catch(()=>false);
+ }).catch(()=>false).finally(()=>{siteRefreshPromise=null;});
+ return siteRefreshPromise;
 }
 refreshApps();
 refreshSite();
