@@ -351,6 +351,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const LS={g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){try{localStorage.removeItem(k)}catch(_){}}}};
 const TX={btnCard:"Unduh"};
 let APPS=[],cat="All",loaded=false;
+/* Harus di atas render(): waktu server jadi acuan badge NEW. */
+let skew=0;const now=()=>Date.now()+skew;
+const hot=a=>a.created&&now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">NEW</span>':"";
 const hv=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
 const ico=(a,lz)=>{const i=String(a.icon||"");return i.startsWith("data:image/")||i==="img"?'<img src="/icon/'+encodeURIComponent(a.id)+(a.iv||i.startsWith("data:image/")?'?v='+(a.iv||hv(i)):'')+'" alt="Ikon '+esc(a.name||"")+'" width="72" height="72"'+(lz?' loading="lazy"':'')+' decoding="async" onerror="this.replaceWith(document.createTextNode(\'📱\'))">':esc(i||"📱")};
 /* Daftar slug yang dicadangkan: harus sama dengan RESERVED di worker.js dan RES di admin.html */
@@ -394,8 +397,6 @@ $("q").addEventListener("input",render);
 $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;chips();render()}});
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false)).sort((x,y)=>(y.created||0)-(x.created||0)||String(x.id).localeCompare(String(y.id)));
 /* Waktu server (header X-Now) menjadi acuan badge HOT, bukan jam perangkat. */
-let skew=0;const now=()=>Date.now()+skew;
-const hot=a=>a.created&&now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">NEW</span>':"";
 setInterval(()=>document.querySelectorAll(".hot[data-h]").forEach(e=>{if(now()>=+e.dataset.h)e.remove()}),6e4);
 let appsSignature="",siteSignature="",appsRefreshPromise=null,siteRefreshPromise=null;
 function refreshApps(){
