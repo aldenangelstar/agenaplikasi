@@ -3,7 +3,7 @@ const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
 const FIELDS = ["name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
-const HOME_COUNT = 24;
+// Semua aplikasi aktif dirender pada halaman utama; tanpa infinite scroll atau paginasi.
 const HOME_TITLE = "Agen Aplikasi";
 const APPS_KEY = "https://cache.local/apps-v5";
 const BACKUP_KEY = "https://cache.local/apps-backup-v5";
@@ -298,7 +298,7 @@ async function home(request, env, ctx) {
   const sd = await getSiteCached(ctx).catch(() => null);
   if (sd) applyAdmin(rw, sd);
   if (apps.length) rw = rw.on("#grid", { element(e) {
-    e.setInnerContent(apps.slice(0, HOME_COUNT).map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard)).join(""), { html: true });
+    e.setInnerContent(apps.map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard)).join(""), { html: true });
   }});
   return finish(rw.transform(res));
 }
@@ -458,15 +458,15 @@ ${reviewBox(S)}
 </main>
 <script>${siteKey ? TURNSTILE_CLIENT : ""}</script>
 <script>
-document.querySelector(".dl").addEventListener("click",async function(e){
-  const link=this, target=link.href, id=link.dataset.id;
-  e.preventDefault();
-  const tab=window.open("about:blank","_blank");
-  try{
-    const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;
-    if(token) fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:id,turnstileToken:token}),keepalive:true}).catch(function(){});
-  }catch(x){}
-  if(tab)tab.location.href=target;else location.href=target;
+document.querySelector(".dl").addEventListener("click",function(){
+  const id=this.dataset.id;
+  // Navigasi unduhan berjalan langsung; statistik tidak boleh menahan pengunjung.
+  Promise.resolve().then(async function(){
+    try{
+      const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;
+      if(token) fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:id,turnstileToken:token}),keepalive:true}).catch(function(){});
+    }catch(x){}
+  });
 });
 document.querySelector(".kb").addEventListener("click",function(e){try{var r=new URL(document.referrer);if(history.length>1&&r.origin===location.origin&&r.pathname==="/"){e.preventDefault();history.back()}}catch(x){}});
 </script>
@@ -539,14 +539,28 @@ async function getSiteData() {
   return { site: site || {}, links: links || {}, pages: pages || {} };
 }
 /* Pengaturan situs di-cache sebentar agar setiap pengunjung tidak memicu 3 pembacaan Firestore. */
+let siteInflight = null;
 async function getSiteCached(ctx) {
   const cache = caches.default;
   const key = new Request(SITE_KEY);
   const hit = await cache.match(key);
   if (hit) return hit.json();
-  const data = await getSiteData();
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + SITE_TTL } })));
-  return data;
+
+  // Satu pembacaan Firestore untuk beberapa request yang datang bersamaan.
+  if (!siteInflight) {
+    siteInflight = (async () => {
+      const data = await getSiteData();
+      const write = cache.put(key, new Response(JSON.stringify(data), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=" + SITE_TTL
+        }
+      })).catch(e => console.error("[site] cache.put gagal:", e && e.message || e));
+      try { ctx.waitUntil(write); } catch (_) {}
+      return data;
+    })().finally(() => { siteInflight = null; });
+  }
+  return siteInflight;
 }
 
 /* Login service account (secret FIREBASE_SERVICE_ACCOUNT) agar penulisan statistik tidak perlu dibuka untuk publik.
