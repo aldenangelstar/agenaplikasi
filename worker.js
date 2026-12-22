@@ -202,9 +202,8 @@ const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="i
 
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
-const rb = a => a.terbaru === true ? '<span class="rb"><b>TERBARU</b></span>' : "";
-const hot = a => a.terbaru !== true && a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">NEW</span>` : "";
-const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div>${rb(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">TERBARU</span>` : "";
+const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -368,8 +367,8 @@ function appSeo(a) {
 /* ---------- Halaman mandiri /slug ----------
    HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
    Beranda tidak disentuh sama sekali. */
-const PAGE_CSS = `.icw{position:relative;flex:none}.rb{position:absolute;top:-5px;right:-5px;width:80%;height:80%;overflow:hidden;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}.rb b{position:absolute;left:60%;top:40%;width:150%;height:13px;transform:translate(-50%,-50%) rotate(45deg);display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ff6a5c 0,#ee1b1b 30%,#d40d0d 65%,#930505 100%);color:#fff;font:900 clamp(7px,2vw,8.5px)/1 Roboto,system-ui,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.4);white-space:nowrap;z-index:1}.rb::before,.rb::after{content:'';position:absolute;width:5px;height:5px;background:#5c0202;clip-path:polygon(0 0,100% 100%,0 100%)}.rb::before{top:0;left:calc(20% - 9px)}.rb::after{right:0;bottom:calc(20% - 9px)}
-.hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;margin-bottom:4px}
+const PAGE_CSS = `.icw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px}
 *{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px;color:#e6b422}.brand img{width:32px;height:32px;border-radius:8px}
@@ -449,7 +448,7 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
-<section class="hero"><div class="icw"><div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div>${rb(a)}</div><div><div class="nm"><h1>${esc(a.name)}</h1>${hot(a)}</div>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
+<section class="hero"><div class="icw">${hot(a)}<div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div></div><div><div class="nm"><h1>${esc(a.name)}</h1></div>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
 ${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about)}</div></section>` : ""}
