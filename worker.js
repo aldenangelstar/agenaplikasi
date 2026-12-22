@@ -321,7 +321,7 @@ const leadLine = a => {
 };
 
 function autoTitle(a) {
-  return `${String(a.name || "").trim()} - Download APK`;
+  return `${String(a.name || "").trim()} - Unduh Aplikasi`;
 }
 
 function autoDesc(a) {
@@ -367,7 +367,9 @@ function appSeo(a) {
 /* ---------- Halaman mandiri /slug ----------
    HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
    Beranda tidak disentuh sama sekali. */
-const PAGE_CSS = `.icw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+const PAGE_CSS = `.wrap{overflow-wrap:anywhere;line-height:1.65}.wrap h3{border-left:3px solid #e6b422;padding-left:10px}
+#i-download ul{list-style:none;padding:0;margin:12px 0;counter-reset:s;display:grid;gap:8px}#i-download li{counter-increment:s;display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px 8px 8px;border:1px solid #2e2711;border-radius:999px;background:#141005;color:#f4f1e8;font-size:clamp(12px,3.5vw,15px);line-height:1.3}#i-download li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#e6b422;color:#0a0a0a;font-weight:900;font-size:12px}
+.icw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .hot{display:inline-flex;align-items:center;height:16px;padding:0 6px;background:#d11f1f;color:#fff;font-size:9px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px}
 *{box-sizing:border-box}body{margin:0;background:#050505;color:#f4f1e8;font:400 16px/1.6 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #2a2412;position:sticky;top:0;background:#050505;z-index:5}
@@ -402,7 +404,7 @@ const starsHtml = n => {
   }
   return h;
 };
-const DEFAULT_REVIEW = "Agen Aplikasi menyajikan informasi dan ulasan seputar APK gacor, aplikasi hiburan, serta game pilihan. Pembahasan mencakup informasi aplikasi, kategori, fitur, versi, ukuran file, kompatibilitas perangkat, tampilan, dan pembaruan. Setiap konten disusun melalui riset dan peninjauan informasi yang tersedia. Masukan dari member komunitas dapat menjadi referensi tambahan bagi pengunjung.";
+const DEFAULT_REVIEW = "Di Agen Aplikasi, anda dapat mengenal aplikasi dan game sebelum mengunduhnya. Setiap ulasan membahas fitur utama, versi, ukuran berkas, dan kecocokan perangkat secara ringkas.";
 function reviewBox(S) {
   const n = S.stars !== undefined && S.stars !== null && S.stars !== "" ? Number(S.stars) : 4.5;
   const hasStat = "statNum" in S;
@@ -438,7 +440,7 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">'}
 <meta name="twitter:card" content="${a.img ? "summary" : "summary_large_image"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap">
@@ -494,6 +496,7 @@ async function infoPage(path, request, env, ctx) {
   } else {
     body = "<ul>" + (await getApps(ctx)).map(a => `<li><a href="/${esc(a.slug)}">${esc(a.name)}</a></li>`).join("") + "</ul>";
   }
+  if (key === "download") body = `<div id="i-download">${body}</div>`;
   const t = title + (/agen aplikasi/i.test(title) ? "" : " | " + HOME_TITLE);
   const d = key ? `${title}: ` + body.replace(/<[^>]+>/g, " ").replace(/&[#a-z0-9]+;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "Daftar lengkap aplikasi dan game di Agen Aplikasi, diurutkan dari yang terbaru.";
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
