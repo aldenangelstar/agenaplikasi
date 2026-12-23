@@ -258,12 +258,12 @@ function applyAdmin(rw, sd) {
   const S = sd.site || {}, L = sd.links || {}, P = sd.pages || {};
   const on = (sel, fn) => rw.on(sel, { element: fn });
   const text = (id, v) => { if (v) on("#" + id, e => e.setInnerContent(String(v))); };
-  for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jgt", "btnGroup"], ["jct", "btnChannel"]]) text(id, S[k]);
+  for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jtgt", "btnTgGroup"], ["jct", "btnTgChannel"], ["jwct", "btnWaChannel"], ["jgt", "btnWaGroup"]]) text(id, S[k]);
   if ("statNum" in S) { text("snum", S.statNum); text("slbl", S.statLabel); }
   if (S.tagline && !/^Kumpulan\b/i.test(S.tagline.trim())) on("#st", e => e.setInnerContent(String(S.tagline).split("|").map(l => "<span>" + esc(l.trim()) + "</span>").join(""), { html: true }));
   if (S.searchPh) on("#q", e => { e.setAttribute("placeholder", S.searchPh); e.setAttribute("aria-label", S.searchPh); });
   if (S.stars !== undefined && S.stars !== "") on("#stars", e => e.setInnerContent(starsHtml(Number(S.stars)), { html: true }));
-  for (const [id, u] of [["jc", L.community], ["jg", L.group]]) if (safe(u) !== "#") on("#" + id, e => { e.setAttribute("href", u); e.removeAttribute("hidden"); });
+  for (const [id, u] of [["jtg", L.tgGroup], ["jc", L.community], ["jwc", L.waChannel], ["jg", L.group]]) if (safe(u) !== "#") on("#" + id, e => { e.setAttribute("href", u); e.removeAttribute("hidden"); });
   for (const k of ["about", "download", "install", "privacy", "faq", "reviews"]) {
     let title = P["t_" + k], body = String(P["b_" + k] || "").trim();
     if (title) on('.nav [data-i="' + k + '"]', e => e.setInnerContent(String(title)));
@@ -384,7 +384,7 @@ h2{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercas
 .rc{background:#111;border:1px solid #2a2412;border-radius:12px;padding:10px 6px;text-align:center}.ri{display:flex;width:56px;height:56px;margin:0 auto 6px;border-radius:14px;overflow:hidden;align-items:center;justify-content:center;font-size:28px;background:#181818}.ri img{width:100%;height:100%;object-fit:cover}
 .rn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .foot{margin:20px 0 8px;text-align:center;font-size:13px;color:#9b9686}.foot a{display:block;padding:7px 0;color:#e6b422}
-.join{display:flex;gap:10px}.jb{flex:1;text-align:center;padding:12px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}.jb svg{width:20px;height:20px;flex:none}.jb.alt{background:transparent;border:1px solid #e6b422;color:#e6b422}
+.join{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.jb{flex:1;text-align:center;padding:12px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}.jb svg{width:20px;height:20px;flex:none}.jb.alt{background:transparent;border:1px solid #e6b422;color:#e6b422}
 .box{background:#111;border:1px solid #2a2412;border-radius:16px;padding:18px;margin:20px 0}.box h2{margin:0 0 8px;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f4f1e8}.box p{margin:0 0 12px;color:#a7a79f;font-size:.9rem}.stars{display:flex;gap:4px;margin-bottom:10px}.stars svg{width:26px;height:26px;fill:#e6b422;stroke:#e6b422;stroke-width:1.5;stroke-linejoin:round}.stats{margin:16px 0 0}.stats div{background:#1a1607;border-radius:12px;padding:10px;text-align:center}.stats b{display:block;font-size:1.3rem;color:#e6b422}.stats small{color:#a7a79f;font-size:.75rem}`;
 
 /* Kotak ulasan komunitas: sama dengan bagian "Ulasan" di beranda, isinya dari pengaturan admin (settings/site). */
@@ -422,7 +422,7 @@ function standalonePage(apps, a, sd) {
   const IC_WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
   const IC_TG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg>';
   const jb = (u, t, alt, ico) => safe(u) !== "#" ? `<a class="jb${alt ? " alt" : ""}" href="${esc(safe(u))}" target="_blank" rel="noopener noreferrer">${ico}<span>${esc(t)}</span></a>` : "";
-  const comm = jb(L.group, S.btnGroup || "Whatsapp", true, IC_WA) + jb(L.community, S.btnChannel || "Telegram", false, IC_TG);
+  const comm = jb(L.tgGroup, S.btnTgGroup || "Grup Telegram", false, IC_TG) + jb(L.community, S.btnTgChannel || "Saluran Telegram", false, IC_TG) + jb(L.waChannel, S.btnWaChannel || "Saluran WhatsApp", true, IC_WA) + jb(L.group, S.btnWaGroup || "Grup WhatsApp", true, IC_WA);
   const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(d)}">
