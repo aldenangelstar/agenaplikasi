@@ -5,8 +5,6 @@
   "compatibility_date": "2025-09-09",
   // Pertahankan variabel runtime yang dikelola melalui Dashboard Cloudflare.
   "keep_vars": true,
-  // Secret ini wajib tersedia pada Worker Production.
-  "secrets": { "required": ["TURNSTILE_SECRET_KEY"] },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
