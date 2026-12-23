@@ -10,6 +10,7 @@ const BACKUP_KEY = "https://cache.local/apps-backup-v5";
 const SITE_KEY = "https://cache.local/site-v2";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
+const FAIL_KEY = "https://cache.local/apps-fail";
 const APPS_TTL = 300;
 const SITE_TTL = 60; /* perubahan dari admin tampil paling lama sekitar 1 menit; 5 detik terlalu boros (3 pembacaan Firestore setiap kali kedaluwarsa) */
 
@@ -29,7 +30,6 @@ const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
 /* Firestore adalah sumber utama. Cache hanya akselerator dan tidak boleh memblokir pembacaan data. */
-const inflight = new Map();
 const cacheVersion = async ctx => {
   try {
     const sd = await getSiteCached(ctx);
@@ -38,13 +38,6 @@ const cacheVersion = async ctx => {
     console.error("[apps] cacheVersion gagal:", e && e.stack || e);
     return "0";
   }
-};
-const refreshApps = (ctx, ver) => {
-  if (!inflight.has(ver)) {
-    const task = loadApps(ctx, ver).finally(() => inflight.delete(ver));
-    inflight.set(ver, task);
-  }
-  return inflight.get(ver);
 };
 async function readCacheJson(cache, key) {
   try {
@@ -79,11 +72,13 @@ async function getApps(ctx) {
   const hit = await readCacheJson(cache, key);
   if (Array.isArray(hit)) return hit;
 
-  const backup = await readCacheJson(cache, BACKUP_KEY);
   try {
-    const apps = await refreshApps(ctx, ver);
-    return apps;
+    /* jeda 15 detik setelah gagal, agar Firestore tidak dicoba ulang di setiap request */
+    if (await readCacheJson(cache, FAIL_KEY)) throw new Error("Firestore jeda setelah gagal");
+    return await loadApps(ctx, ver);
   } catch (e) {
+    if (!/jeda/.test(e && e.message)) writeCache(ctx, cache, FAIL_KEY, 1, 15);
+    const backup = await readCacheJson(cache, BACKUP_KEY);
     console.error("[apps] Firestore gagal dimuat:", e && e.stack || e);
     if (backup && Array.isArray(backup.apps) && backup.apps.length) {
       console.warn("[apps] memakai backup cache terakhir:", backup.apps.length, "aplikasi");
@@ -106,7 +101,7 @@ async function loadApps(ctx, ver) {
       let r, lastError;
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          r = await fetch(u.toString(), { headers: { "Accept": "application/json" } });
+          r = await fetch(u.toString(), { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(8000) });
           if (r.ok) break;
           const detail = (await r.text().catch(() => "")).slice(0, 300);
           lastError = new Error("Firestore HTTP " + r.status + (detail ? ": " + detail : ""));
@@ -127,7 +122,13 @@ async function loadApps(ctx, ver) {
   /* Ikon tidak diambil di daftar (hemat egress). Dokumen yang belum dimigrasi admin (belum punya hasIcon) mengambil ulang dengan ikon. */
   const META = FIELDS.filter(f => f !== "icon").concat(["hasIcon", "iconVer", "iconText", "createdAt"]);
   let docs = await listDocs(META);
-  if (docs.some(d => !(d.fields && d.fields.hasIcon))) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText", "createdAt"]));
+  const old = docs.filter(d => !(d.fields && d.fields.hasIcon));
+  if (old.length > 20) docs = await listDocs(FIELDS.concat(["hasIcon", "iconVer", "iconText", "createdAt"]));
+  else await Promise.all(old.map(async d => {
+    const r = await fetch(`${API}/${d.name.split("/").pop()}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error("Firestore HTTP " + r.status);
+    d.fields = { ...d.fields, ...(await r.json()).fields };
+  }));
 
   const apps = docs.map(d => {
     const o = { id: d.name.split("/").pop() };
@@ -201,7 +202,7 @@ const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="i
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
 const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">TERBARU</span>` : "";
-const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="ico">${i < 6 ? iconNow(a) : iconHtml(a)}</div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${i < 6 ? iconNow(a) : iconHtml(a)}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -254,9 +255,19 @@ const fmt = (tx, faq) => { let h = "", ul = false, p = [], open = false;
   fp(); fu(); if (open) h += "</details>"; return h; };
 
 /* Teks dan tautan dari Admin dimasukkan ke beranda di server, agar pengunjung dan Google membaca isi yang sama. */
+const PAGE_NAMES = { about: "Tentang Kami", download: "Panduan Unduh", install: "Panduan Pemasangan", privacy: "Kebijakan Privasi", faq: "Pertanyaan Umum", reviews: "Ulasan" };
+
 function applyAdmin(rw, sd) {
   const S = sd.site || {}, L = sd.links || {}, P = sd.pages || {};
   const on = (sel, fn) => rw.on(sel, { element: fn });
+  /* Penanda: halaman sudah berisi teks Admin terbaru, jadi cache perangkat tidak boleh menimpanya. */
+  on("body", e => e.setAttribute("data-sd", "1"));
+  if (S.statNum === "") on("#kepercayaan .stats > div", e => e.setAttribute("hidden", ""));
+  if (String(S.logo || "").startsWith("data:image/")) on("#lg", e => e.setAttribute("src", S.logo));
+  if (S.allBtn && !/semua aplikasi|^koleksi apk$/i.test(S.allBtn)) {
+    let done = false;
+    rw.on('.bn [data-s="katalog"]', { text(c) { if (!c.text.trim()) return; if (done) c.remove(); else { c.replace(String(S.allBtn)); done = true; } } });
+  }
   const text = (id, v) => { if (v) on("#" + id, e => e.setInnerContent(String(v))); };
   for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jtgt", "btnTgGroup"], ["jct", "btnTgChannel"], ["jwct", "btnWaChannel"], ["jgt", "btnWaGroup"]]) text(id, S[k]);
   if ("statNum" in S) { text("snum", S.statNum); text("slbl", S.statLabel); }
@@ -267,9 +278,11 @@ function applyAdmin(rw, sd) {
   for (const k of ["about", "download", "install", "privacy", "faq", "reviews"]) {
     let title = P["t_" + k], body = String(P["b_" + k] || "").trim();
     if (title) on('.nav [data-i="' + k + '"]', e => e.setInnerContent(String(title)));
+    const seg = Object.keys(INFO).find(p => INFO[p][0] === k);
+    if (title && seg) on('#hm a[href="/' + seg + '"]', e => e.setInnerContent(String(title)));
     const m = body.match(/^#[ \t]+([^\n]+)\n?/);
     if (m) { title = m[1].trim(); body = body.slice(m[0].length).trim(); }
-    if (body && title) on("#i-" + k, e => e.setInnerContent("<h2>" + esc(title) + "</h2>" + fmt(body, k === "faq"), { html: true }));
+    if (body) on("#i-" + k, e => e.setInnerContent("<h2>" + esc(title || PAGE_NAMES[k]) + "</h2>" + fmt(body, k === "faq"), { html: true }));
   }
 }
 
@@ -372,7 +385,7 @@ const PAGE_CSS = `.wrap{overflow-wrap:anywhere;line-height:1.65}.wrap h3{border-
 .wrap{max-width:720px;margin:0 auto;padding:16px}
 .kb{display:inline-flex;align-items:center;gap:8px;margin:4px 0 14px;padding:9px 20px 9px 14px;border-radius:999px;background:transparent;border:1px solid #e6b422;color:#e6b422;font-weight:900;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}.kb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hero{display:flex;gap:16px;align-items:center}.hero>div{min-width:0}.nm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.nm h1{margin:0;min-width:0;overflow-wrap:anywhere}.nm .hot{margin:0}
-.ico{width:96px;height:96px;flex:none;border-radius:22px;background:#111;border:1px solid #2a2412;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
+.ico{width:96px;height:96px;flex:none;border-radius:20%;background:#111;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ico img{width:100%;height:100%;object-fit:cover}
 h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;font-weight:900;letter-spacing:.02em;text-transform:uppercase;color:#fff;overflow-wrap:anywhere}
 .cat{display:inline-flex;align-items:center;gap:6px;color:#e6b422;font-size:13px;font-weight:700}.cat svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dl{display:block;text-align:center;margin:20px 0;padding:14px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;letter-spacing:1px;text-transform:uppercase}
@@ -380,8 +393,9 @@ h1{font-size:1.5rem;line-height:1.25;margin:0 0 6px;font-weight:900;letter-spaci
 .sb{background:#111;border:1px solid #2a2412;border-radius:12px;padding:12px}.sb span{display:block;font-size:12px;color:#9b9686}.sb b{font-size:15px}
 h2{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#f4f1e8;margin:26px 0 10px}
 .about{background:#0c0c0c;border:1px solid #2a2412;border-radius:14px;padding:16px;overflow-wrap:anywhere}.about h3.ft{color:#f4f1e8;font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 8px}.about ul{margin:6px 0;padding-left:20px}.sp{height:10px}
+.about.ap{padding:18px 16px;font-size:14px;line-height:1.75;color:#c9c5b8}.about.ap .sp{height:12px}.about.ap h3.ft{font-size:.82rem;margin:20px 0 10px}.about.ap ul{margin:8px 0;padding-left:18px}.about.ap li{margin-bottom:6px}
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.rc{background:#111;border:1px solid #2a2412;border-radius:12px;padding:10px 6px;text-align:center}.ri{display:flex;width:56px;height:56px;margin:0 auto 6px;border-radius:14px;overflow:hidden;align-items:center;justify-content:center;font-size:28px;background:#181818}.ri img{width:100%;height:100%;object-fit:cover}
+.rc{background:#111;border:1px solid #2a2412;border-radius:12px;padding:10px 6px;text-align:center}.ri{display:flex;width:56px;height:56px;margin:0 auto 6px;border-radius:20%;overflow:hidden;align-items:center;justify-content:center;font-size:28px;background:#181818}.ri img{width:100%;height:100%;object-fit:cover}
 .rn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .foot{margin:20px 0 8px;text-align:center;font-size:13px;color:#9b9686}.foot a{display:block;padding:7px 0;color:#e6b422}
 .join{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.jb{flex:1;text-align:center;padding:12px;border-radius:12px;background:#e6b422;color:#050505;font-weight:900;font-size:.88rem;letter-spacing:.05em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:8px}.jb svg{width:20px;height:20px;flex:none}.jb.alt{background:transparent;border:1px solid #e6b422;color:#e6b422}
@@ -440,13 +454,13 @@ ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <style>${PAGE_CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head><body>
-<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
+<header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${esc(HOME_TITLE)}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a><a class="back" href="/semua-aplikasi">Semua Aplikasi</a></header>
 <main class="wrap">
 <a class="kb" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a>
 <section class="hero"><div class="icw">${hot(a)}<div class="ico">${iconNow(a).replace('width="72" height="72"', 'width="96" height="96"')}</div></div><div><div class="nm"><h1>${esc(a.name)}</h1></div>${a.cat ? `<span class="cat">${GP}${esc(a.cat)}</span>` : ""}</div></section>
 <a class="dl" href="${esc(safe(a.url))}" data-id="${esc(a.id)}" target="_blank" rel="noopener nofollow">Unduh Sekarang</a>
 <section class="specs" aria-label="Informasi aplikasi">${specs}</section>
-${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about">${fa(a.about)}</div></section>` : ""}
+${a.about ? `<section><h2>Tentang ${esc(a.name)}</h2><div class="about ap">${fa(a.about)}</div></section>` : ""}
 ${rel ? `<section><h2>Aplikasi Lainnya</h2><div class="more">${rel}</div></section>` : ""}
 ${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}</div></section>` : ""}
 ${reviewBox(S)}
@@ -464,10 +478,12 @@ const INFO = {"semua-aplikasi": ["", "Semua Aplikasi"], "tentang": ["about", "Te
 async function infoPage(path, request, env, ctx) {
   const [key, name] = INFO[path];
   const url = `${SITE}/${path}`;
-  let title = name, body = "";
+  let title = name, body = "", heading = "";
+  const sd = await getSiteCached(ctx).catch(() => null), P = (sd && sd.pages) || {}, S = (sd && sd.site) || {};
   if (key) {
-    const sd = await getSiteCached(ctx).catch(() => null), P = (sd && sd.pages) || {};
     title = P["t_" + key] || name;
+    const hm = String(P["b_" + key] || "").trim().match(/^#[ \t]+([^\n]+)/);
+    heading = hm ? hm[1].trim() : P["t_" + key] || PAGE_NAMES[key];
     if ((P["b_" + key] || "").trim()) body = fmt(P["b_" + key].trim().replace(/^#[ \t]+[^\n]+\n?/, ""), key === "faq");
     else {
       const h = await (await homeAsset(request, env)).text();
@@ -483,8 +499,8 @@ async function infoPage(path, request, env, ctx) {
   const d = key ? `${title}: ` + body.replace(/<[^>]+>/g, " ").replace(/&[#a-z0-9]+;/g, " ").replace(/\s+/g, " ").trim().slice(0, 140) : "Daftar lengkap aplikasi dan game di Agen Aplikasi, diurutkan dari yang terbaru.";
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
-  const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(v[1])}</a>`).join("");
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${HOME_TITLE}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+  const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(P["t_" + v[0]] || PAGE_NAMES[v[0]] || v[1])}</a>`).join("");
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
 function notFound() {
@@ -513,7 +529,7 @@ function fromFields(fields) {
   return out;
 }
 async function getDocument(path) {
-  const r = await fetch(`${FS}/${path}`);
+  const r = await fetch(`${FS}/${path}`, { signal: AbortSignal.timeout(8000) });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("firestore read " + r.status);
   return fromFields((await r.json()).fields || {});
@@ -525,28 +541,23 @@ async function getSiteData() {
   return { site: site || {}, links: links || {}, pages: pages || {} };
 }
 /* Pengaturan situs di-cache sebentar agar setiap pengunjung tidak memicu 3 pembacaan Firestore. */
-let siteInflight = null;
-async function getSiteCached(ctx) {
+const siteMemo = new WeakMap(); /* satu pembacaan cache per request */
+function getSiteCached(ctx) {
+  if (!siteMemo.has(ctx)) siteMemo.set(ctx, readSite(ctx));
+  return siteMemo.get(ctx);
+}
+async function readSite(ctx) {
   const cache = caches.default;
   const key = new Request(SITE_KEY);
   const hit = await cache.match(key);
   if (hit) return hit.json();
 
-  // Satu pembacaan Firestore untuk beberapa request yang datang bersamaan.
-  if (!siteInflight) {
-    siteInflight = (async () => {
-      const data = await getSiteData();
-      const write = cache.put(key, new Response(JSON.stringify(data), {
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, max-age=" + SITE_TTL
-        }
-      })).catch(e => console.error("[site] cache.put gagal:", e && e.message || e));
-      try { ctx.waitUntil(write); } catch (_) {}
-      return data;
-    })().finally(() => { siteInflight = null; });
-  }
-  return siteInflight;
+  const data = await getSiteData();
+  const write = cache.put(key, new Response(JSON.stringify(data), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + SITE_TTL }
+  })).catch(e => console.error("[site] cache.put gagal:", e && e.message || e));
+  try { ctx.waitUntil(write); } catch (_) {}
+  return data;
 }
 
 /* Invalidasi cache: hanya untuk admin. Token login Firebase diteruskan ke Firestore REST; aturan Firestore
@@ -560,6 +571,7 @@ async function purge(request) {
   if (!m || (origin && origin !== SITE)) return new Response(JSON.stringify({ ok: false, error: "unauthorized" }), { status: 401, headers: h });
   const r = await fetch(`${FS}/settings/site?updateMask.fieldPaths=cachePurgedAt`, {
     method: "PATCH",
+    signal: AbortSignal.timeout(8000),
     headers: { "Authorization": "Bearer " + m[1], "Content-Type": "application/json" },
     body: JSON.stringify({ fields: { cachePurgedAt: { integerValue: String(Date.now()) } } })
   });
@@ -571,10 +583,22 @@ async function purge(request) {
 async function iconResp(id, ctx, v) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return new Response("Not found", { status: 404 });
   const cache = caches.default;
-  const key = new Request("https://cache.local/icon-v1/" + id + "/" + v);
+  const keyOf = x => new Request("https://cache.local/icon-v1/" + id + "/" + x);
+  let key = keyOf(v);
   const hit = await cache.match(key);
   if (hit) return hit;
-  const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`);
+  /* id tak dikenal ditolak tanpa membaca Firestore; nilai v asing tidak membuat kunci cache baru */
+  const list = await getApps(ctx).catch(() => null);
+  if (list) {
+    const a = list.find(x => x.id === id);
+    if (!a) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=60" } });
+    if (v !== a.iv) {
+      v = ""; key = keyOf(v);
+      const h2 = await cache.match(key);
+      if (h2) return h2;
+    }
+  }
+  const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
   const j = await r.json();
   const m = String(j.fields?.icon?.stringValue || "").match(/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/);
