@@ -51,17 +51,18 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;transition:border-color .2s}
 .card:hover{border-color:#e6b422}
+
 .card{position:relative;padding-top:24px}.hot{position:absolute;top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;justify-content:center;height:14px;padding:0 6px;background:#d11f1f;color:#fff;font-size:8px;font-weight:900;line-height:1;letter-spacing:.06em;border-radius:999px;z-index:1}
 .icw{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
-.ico{overflow:hidden;width:clamp(56px,17vw,72px);height:clamp(56px,17vw,72px);aspect-ratio:1/1;border-radius:14px;display:grid;place-items:center;font-size:28px;background:var(--chip);flex:none}
+.ico{overflow:hidden;width:clamp(56px,17vw,72px);height:clamp(56px,17vw,72px);aspect-ratio:1/1;border-radius:20%;display:grid;place-items:center;font-size:28px;background:var(--chip);flex:none}
 .ico img{width:100%;height:100%;object-fit:cover;display:block}
 .card h3{font-size:clamp(.62rem,2.8vw,.82rem);font-weight:900;text-transform:uppercase;line-height:1.25;margin:0;width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
 .btn{flex:1;text-align:center;text-decoration:none;padding:9px 12px;border-radius:10px;font:inherit;font-weight:600;font-size:.88rem;border:1px solid var(--accent);background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:#0a0a0a;cursor:pointer}
 .btn.alt{background:transparent;color:var(--accent)}
 .card .btn{width:100%;flex:none;margin-top:auto;padding:9px 4px;border-radius:999px;font-weight:900;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;min-height:38px;display:flex;align-items:center;justify-content:center}
-.row{display:flex;gap:8px;margin-top:auto}
+
 .empty{text-align:center;color:var(--muted);padding:40px 0}
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:520px;width:calc(100% - 32px)}dialog::backdrop{background:rgba(0,0,0,.5)}dialog h2{margin:0 0 2px}dialog h3{font-size:.95rem;margin:16px 0 4px}dialog .row{margin-top:16px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:20px;max-width:520px;width:calc(100% - 32px)}dialog::backdrop{background:rgba(0,0,0,.5)}dialog h2{margin:0 0 2px}dialog h3{font-size:.95rem;margin:16px 0 4px}
 footer{margin-top:40px;color:var(--muted);font-size:.85rem;line-height:1.6}footer .fb{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:var(--accent-ink);border-radius:18px;padding:20px;margin-bottom:20px}footer .fb .logo{background:var(--accent-ink);color:var(--accent);width:52px;height:52px;font-size:24px}footer h2{margin:0 0 4px;font-size:1.2rem;color:inherit;font-weight:900;letter-spacing:.06em;text-transform:uppercase}footer .fb p{margin:0;color:inherit;max-width:none}footer p{margin:0 0 12px;max-width:720px}footer .cp{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:.8rem}
 .nav{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;padding-bottom:4px}
 #idlg{max-height:85vh;overflow:auto}
@@ -94,6 +95,7 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 .box .join{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
 .box .join .btn{box-sizing:border-box;width:100%;min-width:0;min-height:48px;margin:0;padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.25;white-space:normal}
 .box .join .btn svg{width:20px;height:20px;flex:0 0 20px}
+.box .join .btn[hidden]{display:none}
 .box .join .btn span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.box .join{gap:8px}.box .join .btn{padding:9px 7px;font-size:.78rem;gap:6px}}
 .bn{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:space-around;background:rgba(10,10,10,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -102,32 +104,25 @@ h2.sec{font-size:.95rem;font-weight:800;letter-spacing:.08em;text-transform:uppe
 .bn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bn [aria-current=true]{color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
 
-/* Banner promo */
-.promo{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:clamp(116px,22vw,190px);margin:16px 0 20px;padding:14px 16px;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 86% 50%,rgba(246,211,101,.28) 0,transparent 58%),linear-gradient(115deg,#0a0a0a 0%,#171204 55%,#2a2006 100%);box-shadow:0 0 28px rgba(230,180,34,.14)}
-.promo-txt{min-width:0;display:grid;gap:10px}
-.promo h2{margin:0;font-size:clamp(1.05rem,4.2vw,2.2rem);line-height:1.1;font-weight:900;letter-spacing:.03em;text-transform:uppercase;background:linear-gradient(180deg,#fff6cf,#f6d365 50%,#e6b422);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.promo ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.promo li{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 6px;border:1px solid #5a4713;border-radius:999px;background:rgba(0,0,0,.5);color:var(--ink);font-size:.66rem;font-weight:700;line-height:1.2;white-space:nowrap}
-.promo li svg{width:14px;height:14px;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-@media(min-width:700px){.promo{padding:20px 34px}.promo li{font-size:.85rem;padding:6px 14px 6px 10px}.promo li svg{width:16px;height:16px}}
+
+
 a.chip{text-decoration:none}
 header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-index:50}#hm summary{list-style:none;width:40px;height:40px;border:1px solid #d4a72c;border-radius:10px;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}#hm summary::-webkit-details-marker{display:none}#hm i{width:18px;height:2px;background:#f0c24b;border-radius:2px}#hm nav{position:absolute;right:0;top:48px;width:210px;background:#111;border:1px solid #4a3b12;border-radius:14px;padding:6px 0;box-shadow:0 12px 30px #000}#hm nav a{display:block;padding:11px 16px;color:#f4f0e6;text-decoration:none;font:700 13px Roboto,sans-serif}#hm nav a+a{border-top:1px solid #2a2210}#hm nav{max-height:calc(100vh - 140px);overflow-y:auto}#sr{scroll-margin-top:12px}
 #i-download ul{list-style:none;padding:0;margin:12px 0;counter-reset:s;display:grid;gap:8px}#i-download li{counter-increment:s;display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px 8px 8px;border:1px solid #2e2711;border-radius:999px;background:#141005;color:#f4f1e8;font-size:clamp(12px,3.5vw,15px);line-height:1.3}#i-download li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#e6b422;color:#0a0a0a;font-weight:900;font-size:12px}
-.promo{position:relative;isolation:isolate;overflow:hidden;display:block;min-height:0;margin:16px 0 20px;padding:22px 16px 18px;text-align:center;border:1px solid #6b5416;border-radius:24px;background:radial-gradient(circle at 100% 0,rgba(246,211,101,.34),transparent 55%),radial-gradient(circle at 0 100%,rgba(230,180,34,.2),transparent 50%),#0b0903;box-shadow:0 12px 32px rgba(230,180,34,.14)}
+.promo{position:relative;isolation:isolate;overflow:hidden;display:block;min-height:0;margin:16px 0 20px;padding:10px;text-align:center;border:1px solid #6b5416;border-radius:24px;background:radial-gradient(circle at 100% 0,rgba(246,211,101,.34),transparent 55%),radial-gradient(circle at 0 100%,rgba(230,180,34,.2),transparent 50%),#0b0903;box-shadow:0 12px 32px rgba(230,180,34,.14)}
 .promo::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 22px,rgba(246,211,101,.05) 22px 23px)}
-.promo h2{margin:0;font-size:clamp(1.5rem,8vw,2.6rem);line-height:1.1;font-weight:900;text-transform:uppercase;color:#f6d365}
-.promo p{margin:6px 0 16px;color:#f4f1e8;font-size:clamp(.75rem,3.4vw,1rem)}
-.promo ul{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.promo li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border:1px solid #3d3110;border-radius:14px;background:rgba(255,255,255,.04);color:#f4f1e8;font-size:clamp(.6rem,2.7vw,.8rem);line-height:1.2}
-.promo li svg{width:22px;height:22px;fill:none;stroke:#e6b422;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.promo a{display:inline-block;padding:10px 22px;border-radius:999px;background:linear-gradient(90deg,#f6d365,#e6b422);color:#0a0a0a;font-weight:900;font-size:.8rem;text-decoration:none}
+
+
+.promo ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.promo li{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;border:1px solid #3d3110;border-radius:14px;background:rgba(255,255,255,.04);color:#f4f1e8;font-size:clamp(.6rem,2.7vw,.8rem);line-height:1.2;font-weight:700;white-space:nowrap}
+.promo li svg{width:22px;height:22px;fill:none;stroke:#e6b422;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
 .infogrid>*{min-width:0;white-space:normal;overflow-wrap:break-word;line-height:1.3;text-align:center}
 .isec{min-width:0;overflow-wrap:anywhere;line-height:1.65}.isec ul,.isec ol{padding-left:18px}
 #idlg{box-sizing:border-box;overflow-x:hidden}
 #idlg .isec h3{border-left:3px solid #e6b422;padding-left:10px}
 #idlg details.sec{padding:0;border:1px solid var(--line)}#idlg details.sec summary{padding:12px;font-weight:700}#idlg details.sec>div{padding:0 12px 6px}
-.promo{padding:10px}.promo ul{margin:0}
 </style>
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#000000">
@@ -165,7 +160,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 
 
   <section class="box" id="kepercayaan">
-    <h2 id="sr">ULASAN APLIKASI</h2>
+    <h2 id="sr">Ulasan Aplikasi</h2>
     <div class="stars" id="stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg><svg viewBox="0 0 24 24"><defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs><path fill="url(#hs)" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg></div>
     <p id="srp">Di Agen Aplikasi, anda dapat mengenal aplikasi dan game sebelum mengunduhnya. Setiap ulasan membahas fitur utama, versi, ukuran berkas, dan kecocokan perangkat secara ringkas.</p>
     <div class="stats">
@@ -175,7 +170,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
   </section>
 
   <section class="box" id="informasi">
-    <h2 id="si">INFORMASI DAN BANTUAN</h2>
+    <h2 id="si">Informasi dan Bantuan</h2>
     <nav class="nav infogrid" aria-label="Informasi">
       <a class="chip" data-i="about" href="/tentang">Tentang Kami</a>
       <a class="chip" data-i="download" href="/panduan-unduh">Panduan Unduh</a>
@@ -311,7 +306,9 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const LS={g(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},s(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){try{localStorage.removeItem(k)}catch(_){}}}};
 const TX={btnCard:"Unduh"};
-let APPS=[],cat="All",loaded=false;
+let APPS=[],cat="All",loaded=false,lastGrid="";
+const ssr=!!document.querySelector("#grid .card:not(.sk)");
+const TO=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 /* Harus di atas render(): waktu server jadi acuan badge NEW. */
 let skew=0;const now=()=>Date.now()+skew;
 const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && now()<a.created+2592e5?'<span class="hot" data-h="'+(a.created+2592e5)+'">TERBARU</span>':"";
@@ -327,8 +324,10 @@ function chips(){const cs=["All"];APPS.forEach(a=>{if(a.cat&&!cs.includes(a.cat)
 function render(){
  if(!APPS.length&&!loaded)return;
  const q=$("q").value.trim().toLowerCase();
+ if(!loaded&&ssr&&cat==="All"&&!q)return; /* jangan timpa grid server dengan data lama */
  const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
- $("grid").innerHTML=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="icw"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div></div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
+ const html=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="icw"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div></div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
+ if(html!==lastGrid){$("grid").innerHTML=html;lastGrid=html;}
  $("empty").hidden=list.length>0;}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
 function stars(n){n=Math.max(0,Math.min(5,Math.round((n||0)*2)/2));let h="";for(let i=1;i<=5;i++){const f=n>=i?"var(--accent)":n>=i-.5?"url(#hs)":"none";h+='<svg viewBox="0 0 24 24">'+(n===i-.5?'<defs><linearGradient id="hs"><stop offset="50%" stop-color="#e6b422"/><stop offset="50%" stop-color="#e6b422" stop-opacity="0"/></linearGradient></defs>':"")+'<path fill="'+f+'" d="'+SP+'"/></svg>'}$("stars").innerHTML=h}
@@ -341,7 +340,7 @@ function applySite(x){applyCard(x);t("sn",x.siteName);if(x.tagline&&!/^Kumpulan\
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;}}
-function applyLinks(x){[["jtg",x.tgGroup],["jc",x.community],["jwc",x.waChannel],["jg",x.group]].forEach(([i,u])=>{const a=$(i);a.hidden=!u;if(u)a.href=u;});}
+function applyLinks(x){[["jtg",x.tgGroup],["jc",x.community],["jwc",x.waChannel],["jg",x.group]].forEach(([i,u])=>{const a=$(i);const ok=/^https?:\/\//i.test(u||"");a.hidden=!ok;if(ok)a.href=u;});}
 const fmt=(tx,faq)=>{const L=esc(tx||"").split("\n");let h="",ul=false,p=[],open=false;
  const lk=s=>s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
  const fp=()=>{if(p.length){h+="<p>"+lk(p.join(" "))+"</p>";p=[]}},fu=()=>{if(ul){h+="</ul>";ul=false}};
@@ -349,11 +348,15 @@ const fmt=(tx,faq)=>{const L=esc(tx||"").split("\n");let h="",ul=false,p=[],open
   if(l.startsWith("## ")){fp();fu();if(faq){if(open)h+="</details>";h+="<details><summary>"+lk(l.slice(3))+"</summary>";open=true}else h+="<h3>"+lk(l.slice(3))+"</h3>";return}
   if(l.startsWith("- ")){fp();if(!ul){h+="<ul>";ul=true}h+="<li>"+lk(l.slice(2))+"</li>";return}
   fu();p.push(l)});fp();fu();if(open)h+="</details>";return h};
-function applyPages(x){["about","download","install","privacy","faq","reviews"].forEach(k=>{const b=document.querySelector('.nav [data-i="'+k+'"]'),e=$("i-"+k);if(x["t_"+k])b.textContent=x["t_"+k];let body=(x["b_"+k]||"").trim(),ti=x["t_"+k]||b.textContent;const m=body.match(/^#[ \t]+([^\n]+)\n?/);if(m){ti=m[1].trim();body=body.slice(m[0].length).trim()}if(body)e.innerHTML="<h2>"+esc(ti)+"</h2>"+fmt(body,k==="faq");});}
+function applyPages(x){["about","download","install","privacy","faq","reviews"].forEach(k=>{const b=document.querySelector('.nav [data-i="'+k+'"]'),e=$("i-"+k);if(x["t_"+k]){b.textContent=x["t_"+k];const h=b.getAttribute("href"),m=h&&document.querySelector('#hm a[href="'+h+'"]');if(m)m.textContent=x["t_"+k]}let body=(x["b_"+k]||"").trim(),ti=x["t_"+k]||b.textContent;const m=body.match(/^#[ \t]+([^\n]+)\n?/);if(m){ti=m[1].trim();body=body.slice(m[0].length).trim()}if(body)e.innerHTML="<h2>"+esc(ti)+"</h2>"+fmt(body,k==="faq");});}
 /* tampilkan data tersimpan di perangkat lebih dulu */
 const ca=LS.g("aa_apps2");if(Array.isArray(ca)&&ca.length){APPS=assign(ca);chips();render();}
-[["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
-$("q").addEventListener("input",render);
+/* Teks server (data-sd) lebih baru daripada cache perangkat: jangan ditimpa. */
+if(!document.body.hasAttribute("data-sd"))[["aa_site2",applySite],["aa_links2",applyLinks],["aa_pages2",applyPages]].forEach(([k,f])=>{const v=LS.g(k);if(v)try{f(v)}catch(e){}});
+else{const v=LS.g("aa_site2");if(v&&v.btnCard)TX.btnCard=v.btnCard}
+/* Kolom yang dikosongkan admin: muat ulang agar teks bawaan dari server tampil lagi. */
+const cleared=(o,n)=>!!o&&Object.keys(o).some(k=>o[k]!==""&&o[k]!=null&&(n[k]===""||n[k]==null));
+let qt;$("q").addEventListener("input",()=>{clearTimeout(qt);qt=setTimeout(render,150)});
 $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");if(c){cat=c;chips();render()}});
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false)).sort((x,y)=>(y.created||0)-(x.created||0)||String(x.id).localeCompare(String(y.id)));
 /* Waktu server (header X-Now) menjadi acuan badge HOT, bukan jam perangkat. */
@@ -361,24 +364,26 @@ setInterval(()=>document.querySelectorAll(".hot[data-h]").forEach(e=>{if(now()>=
 let appsSignature="",siteSignature="",appsRefreshPromise=null,siteRefreshPromise=null;
 function refreshApps(){
  if(appsRefreshPromise)return appsRefreshPromise;
- appsRefreshPromise=fetch("/api/apps",{cache:"no-store"}).then(r=>{const t=+r.headers.get("X-Now");if(t)skew=t-Date.now();return r.ok?r.json():null}).then(j=>{
+ appsRefreshPromise=fetch("/api/apps",{cache:"no-store",signal:TO(10000)}).then(r=>{const t=+r.headers.get("X-Now");if(t)skew=t-Date.now();return r.ok?r.json():null}).then(j=>{
   if(!Array.isArray(j))return false;
   const signature=JSON.stringify(j);
   loaded=true;
   if(signature!==appsSignature){appsSignature=signature;APPS=sortA(j);LS.s("aa_apps2",APPS);chips();render();}
   return true;
- }).catch(()=>false).finally(()=>{appsRefreshPromise=null;});
+ }).catch(()=>false).finally(()=>{appsRefreshPromise=null;if(!loaded)document.querySelectorAll("#grid .sk").forEach(e=>e.remove());});
  return appsRefreshPromise;
 }
 function refreshSite(){
  if(siteRefreshPromise)return siteRefreshPromise;
- siteRefreshPromise=fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{
+ siteRefreshPromise=fetch("/api/site",{cache:"no-store",signal:TO(10000)}).then(r=>r.ok?r.json():null).then(j=>{
   if(!j)return false;
   const signature=JSON.stringify(j);
   if(signature===siteSignature)return true;
   siteSignature=signature;
   const l=j.links||{},st=j.site||{},pg=j.pages||{};
+  const reload=cleared(LS.g("aa_site2"),st)||cleared(LS.g("aa_pages2"),pg);
   LS.s("aa_links2",l);applyLinks(l);LS.s("aa_site2",st);applySite(st);LS.s("aa_pages2",pg);applyPages(pg);
+  if(reload&&!$("idlg").open)location.reload();
   return true;
  }).catch(()=>false).finally(()=>{siteRefreshPromise=null;});
  return siteRefreshPromise;
