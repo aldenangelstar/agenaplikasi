@@ -26,8 +26,6 @@ const hv = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^
 const EM = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu;
 const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 
-const TURNSTILE_CLIENT = "(function(){\n  const meta=document.querySelector('meta[name=\"turnstile-site-key\"]');\n  const sitekey=meta&&meta.content;\n  if(!sitekey){window.aaTurnstileToken=async()=>null;return;}\n  let widget=null, loading=null, pending=null, timer=null;\n  function load(){\n    if(loading)return loading;\n    loading=new Promise((resolve,reject)=>{\n      if(window.turnstile){resolve();return;}\n      const s=document.createElement('script');\n      s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';\n      s.async=true;s.defer=true;s.onload=resolve;s.onerror=reject;\n      document.head.appendChild(s);\n    });\n    return loading;\n  }\n  window.aaTurnstileToken=async function(){\n    try{\n      await load();\n      if(widget===null){\n        let host=document.getElementById('aa-turnstile');\n        if(!host){\n          host=document.createElement('div');\n          host.id='aa-turnstile';\n          host.setAttribute('aria-hidden','true');\n          host.style.cssText='position:fixed;left:-10000px;top:0;width:1px;height:1px;overflow:hidden';\n          document.body.appendChild(host);\n        }\n        widget=window.turnstile.render('#aa-turnstile',{\n          sitekey:sitekey,\n          execution:'execute',\n          action:'track',\n          callback:function(token){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(token);\n          },\n          'error-callback':function(){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(null);\n          },\n          'expired-callback':function(){\n            if(timer)clearTimeout(timer);\n            const done=pending;pending=null;\n            if(done)done(null);\n          }\n        });\n      }\n      return await new Promise(resolve=>{\n        if(pending){pending(null);pending=null;}\n        pending=resolve;\n        timer=setTimeout(()=>{if(pending){const done=pending;pending=null;done(null);}},12000);\n        window.turnstile.reset(widget);\n        window.turnstile.execute(widget);\n      });\n    }catch(e){return null;}\n  };\n})();";
-
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
 /* Firestore adalah sumber utama. Cache hanya akselerator dan tidak boleh memblokir pembacaan data. */
@@ -289,11 +287,7 @@ async function home(request, env, ctx) {
 
   let rw = new HTMLRewriter()
     .on("head", { element(e) {
-      if (env.TURNSTILE_SITE_KEY) e.append(`<meta name="turnstile-site-key" content="${esc(env.TURNSTILE_SITE_KEY)}">`, { html: true });
       if (ld) e.append(`<script type="application/ld+json">${json(ld)}</script>`, { html: true });
-    }})
-    .on("body", { element(e) {
-      if (env.TURNSTILE_SITE_KEY) e.append(`<script>${TURNSTILE_CLIENT}</script>`, { html: true });
     }});
   const sd = await getSiteCached(ctx).catch(() => null);
   if (sd) applyAdmin(rw, sd);
@@ -365,7 +359,7 @@ function appSeo(a) {
 }
 
 /* ---------- Halaman mandiri /slug ----------
-   HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html. Satu skrip kecil hanya mencatat klik unduh ke /api/track (sama seperti index.html).
+   HTML lengkap dibuat langsung oleh Worker: tanpa popup dan tanpa index.html.
    Beranda tidak disentuh sama sekali. */
 const PAGE_CSS = `.wrap{overflow-wrap:anywhere;line-height:1.65}.wrap h3{border-left:3px solid #e6b422;padding-left:10px}
 #i-download ul{list-style:none;padding:0;margin:12px 0;counter-reset:s;display:grid;gap:8px}#i-download li{counter-increment:s;display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px 8px 8px;border:1px solid #2e2711;border-radius:999px;background:#141005;color:#f4f1e8;font-size:clamp(12px,3.5vw,15px);line-height:1.3}#i-download li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#e6b422;color:#0a0a0a;font-weight:900;font-size:12px}
@@ -413,7 +407,7 @@ function reviewBox(S) {
   return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
 }
 
-function standalonePage(apps, a, sd, siteKey) {
+function standalonePage(apps, a, sd) {
   const { url, title, d, image, ld } = appSeo(a);
   const specs = [["Diperbarui", fmtDate(a.updated)], ["Versi", a.version || "\u2014"], ["Minimum", osLabel(a) || "\u2014"], ["Ukuran", a.size || "\u2014"]]
     .map(([k, v]) => `<div class="sb"><span>${k}</span><b>${esc(v)}</b></div>`).join("");
@@ -435,7 +429,6 @@ function standalonePage(apps, a, sd, siteKey) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-${siteKey ? `<meta name="turnstile-site-key" content="${esc(siteKey)}">` : ""}
 ${favLink(a)}${a.img ? FAV_ROUND : ""}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
@@ -459,18 +452,7 @@ ${comm ? `<section><h2>Bergabung dengan Komunitas</h2><div class="join">${comm}<
 ${reviewBox(S)}
 <p class="foot">${esc(S.copyright || "\u00a9 2026 Agen Aplikasi. Hak cipta dilindungi.")}</p>
 </main>
-<script>${siteKey ? TURNSTILE_CLIENT : ""}</script>
 <script>
-document.querySelector(".dl").addEventListener("click",function(){
-  const id=this.dataset.id;
-  // Navigasi unduhan berjalan langsung; statistik tidak boleh menahan pengunjung.
-  Promise.resolve().then(async function(){
-    try{
-      const token=window.aaTurnstileToken?await window.aaTurnstileToken():null;
-      if(token) fetch("/api/track",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({t:"download",id:id,turnstileToken:token}),keepalive:true}).catch(function(){});
-    }catch(x){}
-  });
-});
 document.querySelector(".kb").addEventListener("click",function(e){try{var r=new URL(document.referrer);if(history.length>1&&r.origin===location.origin&&r.pathname==="/"){e.preventDefault();history.back()}}catch(x){}});
 </script>
 </body></html>`;
@@ -567,113 +549,6 @@ async function getSiteCached(ctx) {
   return siteInflight;
 }
 
-/* Login service account (secret FIREBASE_SERVICE_ACCOUNT) agar penulisan statistik tidak perlu dibuka untuk publik.
-   Tanpa secret, perilaku sama seperti sebelumnya. */
-let saToken = { value: "", exp: 0 };
-const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-async function writeHeaders(env) {
-  const h = { "Content-Type": "application/json" };
-  if (!env.FIREBASE_SERVICE_ACCOUNT) return h;
-  const now = Math.floor(Date.now() / 1000);
-  if (now >= saToken.exp) {
-    const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
-    const enc = o => b64u(new TextEncoder().encode(JSON.stringify(o)));
-    const head = enc({ alg: "RS256", typ: "JWT" }) + "." + enc({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/datastore", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600 });
-    const der = Uint8Array.from(atob(sa.private_key.replace(/-----[^-]+-----|\s/g, "")), c => c.charCodeAt(0));
-    const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
-    const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head));
-    const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion: head + "." + b64u(sig) }) });
-    if (!r.ok) throw new Error("token service account " + r.status);
-    saToken = { value: (await r.json()).access_token, exp: now + 3300 };
-  }
-  h.Authorization = "Bearer " + saToken.value;
-  return h;
-}
-
-/* Membuat dokumen statistik kosong. Hanya dipanggil jika increment pertama gagal (dokumen belum ada). */
-async function ensureStatsDocument(path, env) {
-  const [collection, id] = path.split("/");
-  const r = await fetch(`${FS}/${collection}?documentId=${encodeURIComponent(id)}`, {
-    method: "POST",
-    headers: await writeHeaders(env),
-    body: JSON.stringify({ fields: { visits: { integerValue: "0" }, downloads: { integerValue: "0" } } })
-  });
-  if (!r.ok && r.status !== 409) throw new Error("firestore create stats " + r.status);
-}
-async function commitIncrements(items, env) {
-  const writes = items.map(item => ({
-    transform: {
-      document: `projects/${PROJECT}/databases/(default)/documents/${item.path}`,
-      fieldTransforms: [{ fieldPath: item.field, increment: { integerValue: "1" } }]
-    }
-  }));
-  const r = await fetch(`${FS}:commit`, {
-    method: "POST",
-    headers: await writeHeaders(env),
-    body: JSON.stringify({ writes })
-  });
-  if (!r.ok) throw new Error("firestore increment " + r.status);
-}
-async function verifyTurnstile(token, request, env) {
-  if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY || typeof token !== "string" || !token || token.length > 4096) return false;
-  try {
-    const form = new FormData();
-    form.append("secret", env.TURNSTILE_SECRET_KEY);
-    form.append("response", token);
-    const ip = request.headers.get("CF-Connecting-IP");
-    if (ip) form.append("remoteip", ip);
-    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-      method: "POST",
-      body: form
-    });
-    if (!response.ok) return false;
-    const result = await response.json();
-    return result.success === true &&
-      result.hostname === "agenaplikasi.site" &&
-      result.action === "track";
-  } catch (e) {
-    console.error("[turnstile] verifikasi gagal:", e && e.message || e);
-    return false;
-  }
-}
-
-async function trackPublic(request, env, ctx) {
-  const h = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
-  const origin = request.headers.get("Origin");
-  if (origin && origin !== SITE) return new Response(JSON.stringify({ ok: false }), { status: 403, headers: h });
-  let body;
-  try { body = await request.json(); } catch { return new Response(JSON.stringify({ ok: false }), { status: 400, headers: h }); }
-  const type = body && body.t;
-  if (type !== "visit" && type !== "download") return new Response(JSON.stringify({ ok: false }), { status: 400, headers: h });
-  if (!(await verifyTurnstile(body.turnstileToken, request, env))) {
-    return new Response(JSON.stringify({ ok: false, error: "turnstile_failed" }), { status: 403, headers: h });
-  }
-
-  try {
-    const field = type === "visit" ? "visits" : "downloads";
-    const day = new Date().toISOString().slice(0, 10);
-    const paths = ["stats/global", "stats/day-" + day];
-    const increments = paths.map(path => ({ path, field }));
-
-    /* Cek aplikasi lewat daftar yang sudah di-cache (aplikasi nonaktif/tidak ada diabaikan), tanpa pembacaan Firestore tambahan. */
-    if (type === "download" && typeof body.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(body.id)) {
-      try {
-        const apps = await getApps(ctx);
-        if (apps.some(a => a.id === body.id)) increments.push({ path: "apps/" + body.id, field: "clicks" });
-      } catch (e) { /* hitung unduhan tanpa clicks per aplikasi */ }
-    }
-
-    try { await commitIncrements(increments, env); }
-    catch (e) {
-      /* Kemungkinan dokumen statistik belum ada: buat lalu ulangi sekali. */
-      await Promise.all(paths.map(p => ensureStatsDocument(p, env)));
-      await commitIncrements(increments, env);
-    }
-    return new Response(JSON.stringify({ ok: true }), { headers: h });
-  } catch (e) {
-    return new Response(JSON.stringify({ ok: false, error: "tracking_failed" }), { status: 502, headers: h });
-  }
-}
 /* Invalidasi cache: hanya untuk admin. Token login Firebase diteruskan ke Firestore REST; aturan Firestore
    hanya mengizinkan admin menulis settings/site, jadi pemanggil non-admin ditolak di sini sebelum cache disentuh.
    Catatan: Cache API bersifat per lokasi data center, jadi yang dihapus hanya cache lokasi yang melayani permintaan ini.
@@ -725,10 +600,6 @@ export default {
       try { return new Response(JSON.stringify(await getSiteCached(ctx)), { headers: { ...JSON_H, "Cache-Control": "no-store, no-cache, must-revalidate" } }); }
       catch (e) { return new Response(JSON.stringify({ site: {}, links: {}, pages: {} }), { status: 502, headers: { ...JSON_H, "Cache-Control": "no-store" } }); }
     }
-    if (p === "/api/track") {
-      if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { "Allow": "POST" } });
-      return await trackPublic(request, env, ctx);
-    }
     if (request.method !== "GET" && request.method !== "HEAD") return env.ASSETS.fetch(request);
 
     let seg = "";
@@ -778,7 +649,7 @@ export default {
         if (a) {
           if (p !== "/" + a.slug) return redirect("/" + a.slug + url.search);
           const sd = await getSiteCached(ctx).catch(() => null);
-          return standalonePage(apps, a, sd, env.TURNSTILE_SITE_KEY);
+          return standalonePage(apps, a, sd);
         }
       }
     } catch (e) {
