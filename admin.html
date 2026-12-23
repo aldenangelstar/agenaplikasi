@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Admin – Agen Aplikasi</title><meta name="robots" content="noindex">
 <style>body{font-family:"Roboto",system-ui,sans-serif;margin:0;background:#050505;color:#f4f1e8;color-scheme:dark}.w{max-width:760px;margin:0 auto;padding:16px}
-input,button,select,textarea{font:inherit;padding:10px;border:1px solid #3a3017;background:#111;color:#f4f1e8;border-radius:10px;width:100%;margin:4px 0}button{background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:#0a0a0a;font-weight:700;border:0;cursor:pointer;width:auto;padding:10px 16px}
+input,button,select,textarea{box-sizing:border-box;font:inherit;padding:10px;border:1px solid #3a3017;background:#111;color:#f4f1e8;border-radius:10px;width:100%;margin:4px 0}button{background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:#0a0a0a;font-weight:700;border:0;cursor:pointer;width:auto;padding:10px 16px}
 button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{background:#b91c1c;color:#fff}.c{background:#111;border:1px solid #2e2711;border-radius:14px;padding:14px;margin:10px 0}
 .s{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.s b{font-size:1.6rem;display:block}small{color:#a7a79f}
 .tabs{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;background:#050505;padding:8px 0;z-index:5;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;background:#1a1607;color:#f4f1e8;border:1px solid #3a3017;white-space:nowrap}.tabs button.on{background:linear-gradient(135deg,#f6d365,#e6b422 55%,#b8860b);color:#0a0a0a;border:0}
@@ -48,7 +48,7 @@ button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{back
   <small>Baris hak cipta</small><input id="fc"><small>Logo / favicon (gambar apa saja, otomatis dipotong persegi)</small><input id="lf" type="file" accept="image/*">
   <img id="lp" alt="" style="width:64px;height:64px;border-radius:12px;display:none;margin:6px 0;object-fit:cover">
   <button id="ss">Simpan pengaturan situs</button> <button class="g" id="df">Pakai teks Indonesia bawaan</button> <small id="sm"></small></div>
-  <div class="c"><h2>Link Channel &amp; Grup</h2><small>Grup Telegram</small><input id="ltg" placeholder="Link Grup Telegram (https://...)"><small>Saluran Telegram</small><input id="lc" placeholder="Link Saluran Telegram (https://...)"><small>Saluran WhatsApp</small><input id="lwc" placeholder="Link Saluran WhatsApp (https://...)"><small>Grup WhatsApp</small><input id="lg" placeholder="Link Grup WhatsApp (https://...)"><button id="sl">Simpan link</button> <small id="lm"></small></div>
+  <div class="c"><h2>Link Sosial Media</h2><h3>Link 1</h3><input id="jt1" placeholder="Judul tombol, contoh: Grup Telegram" aria-label="Judul tombol Link 1"><input id="ltg" placeholder="Link (https://...)" aria-label="Alamat Link 1"><h3>Link 2</h3><input id="jt2" placeholder="Judul tombol, contoh: Saluran Telegram" aria-label="Judul tombol Link 2"><input id="lc" placeholder="Link (https://...)" aria-label="Alamat Link 2"><h3>Link 3</h3><input id="jt3" placeholder="Judul tombol, contoh: Saluran WhatsApp" aria-label="Judul tombol Link 3"><input id="lwc" placeholder="Link (https://...)" aria-label="Alamat Link 3"><h3>Link 4</h3><input id="jt4" placeholder="Judul tombol, contoh: Grup WhatsApp" aria-label="Judul tombol Link 4"><input id="lg" placeholder="Link (https://...)" aria-label="Alamat Link 4"><button id="sl">Simpan link</button> <small id="lm"></small></div>
  </div>
 
  <div class="tab" id="t5">
@@ -60,7 +60,7 @@ button.g{background:#1a1607;color:#f4f1e8;border:1px solid #3a3017}button.r{back
   <small>Bintang yang ditampilkan</small><select id="h_stars"></select><small>Isi sesuai ulasan nyata. Pilih 0 jika belum ada ulasan, agar bintang tampil kosong.</small>
   <small>Angka statistik (kosongkan untuk menyembunyikan)</small><input id="h_num" placeholder="contoh: 70K+"><small>Label statistik</small><input id="h_lbl" placeholder="contoh: Pengguna Aktif">
   <h3>Informasi &amp; Bantuan</h3><small>Judul bagian</small><input id="h_info">
-  <h3>Komunitas</h3><small>Judul bagian</small><input id="h_comm"><small>Teks penjelasan</small><textarea id="h_commtxt" rows="3"></textarea><small>Teks tombol Grup Telegram</small><input id="h_tgg"><small>Teks tombol Saluran Telegram</small><input id="h_tgc"><small>Teks tombol Saluran WhatsApp</small><input id="h_wac"><small>Teks tombol Grup WhatsApp</small><input id="h_wag"><small>Link grup dan saluran diatur di tab Pengaturan Situs.</small>
+  <h3>Komunitas</h3><small>Judul bagian</small><input id="h_comm"><small>Teks penjelasan</small><textarea id="h_commtxt" rows="3"></textarea><small>Judul tombol dan link diatur di tab Pengaturan Situs, bagian Link Sosial Media.</small>
   <br><button id="sh">Simpan tampilan beranda</button> <button class="g" id="hd">Pakai teks bawaan</button> <small id="hm"></small></div>
  </div>
 
@@ -107,7 +107,7 @@ async function afterChange(){dirty.lmsg=0;$("lmsg").textContent="Database tersim
 const dirty={},jam=()=>new Date().toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}).replace(".",":");
 const saved=async m=>{dirty[m]=0;$(m).textContent="Database tersimpan. Menyinkronkan cache...";const ok=await purge();try{localStorage.setItem("aa_public_refresh",String(Date.now()));}catch(e){}$(m).textContent=ok?"Tersimpan "+jam()+" · cache server diperbarui; propagasi dapat memerlukan hingga 60 detik.":"Tersimpan di database, tetapi invalidasi cache gagal. Periksa koneksi, token admin, dan endpoint /api/purge.";return ok;};
 const CARDIDS=["h_bcard","h_mabout","h_mfeat","h_mupd","h_mver","h_mmin","h_msize","h_bdl","h_bclose"];
-const mark=e=>{const id=e.target.id||"";let m=null;if(["sn","st","fi","fd","fc","lf"].includes(id))m="sm";else if(["ltg","lc","lwc","lg"].includes(id))m="lm";else if(CARDIDS.includes(id))m="cm";else if(id.startsWith("h_"))m="hm";else if(/^[tb]_/.test(id))m="pm";if(m){dirty[m]=1;$(m).textContent="Belum disimpan. Tekan tombol simpan.";}};
+const mark=e=>{const id=e.target.id||"";let m=null;if(["sn","st","fi","fd","fc","lf"].includes(id))m="sm";else if(["ltg","lc","lwc","lg","jt1","jt2","jt3","jt4"].includes(id))m="lm";else if(CARDIDS.includes(id))m="cm";else if(id.startsWith("h_"))m="hm";else if(/^[tb]_/.test(id))m="pm";if(m){dirty[m]=1;$(m).textContent="Belum disimpan. Tekan tombol simpan.";}};
 $("panel").addEventListener("input",mark);$("panel").addEventListener("change",mark);
 addEventListener("beforeunload",e=>{if(Object.values(dirty).some(Boolean)){e.preventDefault();e.returnValue="";}});
 let linksLoaded=false,siteLoaded=false,pagesLoaded=false,logoData="",iconData="",oldIcon="",migrationRunning=false;
@@ -115,7 +115,8 @@ const migrationAttempted=new Set();
 const DEF={siteName:"Agen Aplikasi",tagline:"Temukan koleksi aplikasi terbaru di agenaplikasi, dilengkapi informasi fitur, ulasan, pembaruan versi dan unduhan.",footerIntro:"Agen Aplikasi adalah direktori informasi aplikasi dan game, termasuk ulasan fitur, versi, ukuran berkas, kompatibilitas, serta pembaruan berdasarkan riset dan peninjauan.",disclaimer:"Penafian : Agen Aplikasi merupakan platform penyedia informasi dan ulasan aplikasi yang disusun berdasarkan proses riset dan peninjauan. Agen Aplikasi tidak memiliki hubungan kemitraan, afiliasi, maupun keterkaitan resmi dengan pengembang, penerbit, atau pihak penyedia aplikasi yang dibahas. Seluruh konten disajikan semata-mata sebagai sumber informasi dan referensi bagi pengunjung untuk membantu mengenali aplikasi sebelum melakukan pengunduhan dan pemasangan.",copyright:"© 2026 Agen Aplikasi. Hak cipta dilindungi."};
 /* Tampilan beranda, kartu, dan jendela aplikasi */
 const HD={secCatalog:"Aplikasi dan Game",allBtn:"Semua Aplikasi yang Tersedia",searchPh:"Cari aplikasi dan game",secReviews:"Ulasan Aplikasi",reviewsText:"Di Agen Aplikasi, anda dapat mengenal aplikasi dan game sebelum mengunduhnya. Setiap ulasan membahas fitur utama, versi, ukuran berkas, dan kecocokan perangkat secara ringkas.",stars:"4.5",statNum:"37.252",statLabel:"Anggota Komunitas",secInfo:"Informasi dan Bantuan",secCommunity:"Bergabung dengan Komunitas",communityText:"Bergabunglah dengan komunitas untuk membagikan pengalaman dan membahas pembaruan aplikasi. Sampaikan pertanyaan atau kendala melalui kontak di bawah ini.",btnTgGroup:"Grup Telegram",btnTgChannel:"Saluran Telegram",btnWaChannel:"Saluran WhatsApp",btnWaGroup:"Grup WhatsApp",btnCard:"Unduh",mAbout:"Tentang Aplikasi",mFeat:"Fitur dan Keunggulan",mUpd:"Diperbarui",mVer:"Versi",mMin:"Minimum",mSize:"Ukuran",btnDl:"Unduh",btnClose:"Tutup"};
-const HF=[["secCatalog","h_cat"],["allBtn","h_all"],["searchPh","h_sph"],["secReviews","h_rev"],["reviewsText","h_revtxt"],["statNum","h_num"],["statLabel","h_lbl"],["secInfo","h_info"],["secCommunity","h_comm"],["communityText","h_commtxt"],["btnTgGroup","h_tgg"],["btnTgChannel","h_tgc"],["btnWaChannel","h_wac"],["btnWaGroup","h_wag"]];
+const HF=[["secCatalog","h_cat"],["allBtn","h_all"],["searchPh","h_sph"],["secReviews","h_rev"],["reviewsText","h_revtxt"],["statNum","h_num"],["statLabel","h_lbl"],["secInfo","h_info"],["secCommunity","h_comm"],["communityText","h_commtxt"]];
+const LT=[["btnTgGroup","jt1"],["btnTgChannel","jt2"],["btnWaChannel","jt3"],["btnWaGroup","jt4"]];
 const CF=[["btnCard","h_bcard"],["mAbout","h_mabout"],["mFeat","h_mfeat"],["mUpd","h_mupd"],["mVer","h_mver"],["mMin","h_mmin"],["mSize","h_msize"],["btnDl","h_bdl"],["btnClose","h_bclose"]];
 $("h_stars").innerHTML=Array.from({length:11},(_,i)=>'<option value="'+i/2+'">'+i/2+' dari 5</option>').join("");
 const KEYS=[["about","Tentang Kami"],["download","Panduan Unduh"],["install","Panduan Instal"],["privacy","Kebijakan Privasi"],["faq","Pertanyaan Umum"],["reviews","Ulasan"]];
@@ -140,6 +141,7 @@ function start(){
  onSnapshot(doc(db,"settings","site"),s=>{siteLoaded=true;const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};
   if(!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
   if(!dirty.hm){HF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);}
+  if(!dirty.lm)LT.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
   if(!dirty.cm)CF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
  });
  onSnapshot(doc(db,"settings","links"),s=>{linksLoaded=true;if(dirty.lm)return;const x=s.data()||{};$("ltg").value=x.tgGroup||"";$("lc").value=x.community||"";$("lwc").value=x.waChannel||"";$("lg").value=x.group||"";});
@@ -197,7 +199,8 @@ $("sc").onclick=async()=>{const d={};CF.forEach(([k,i])=>{d[k]=$(i).value.trim()
 $("cd").onclick=()=>{CF.forEach(([k,i])=>{$(i).value=HD[k];});$("cm").textContent="Teks bawaan dimuat. Tekan Simpan kartu & jendela.";};
 $("sl").onclick=async()=>{const d={tgGroup:$("ltg").value.trim(),community:$("lc").value.trim(),waChannel:$("lwc").value.trim(),group:$("lg").value.trim()};
  if(Object.values(d).some(u=>u&&!/^https:\/\//.test(u))){$("lm").textContent="Link harus diawali https://";return;}
- try{await setDoc(doc(db,"settings","links"),d);await saved("lm");}catch(e){$("lm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
+ const n={};LT.forEach(([k,i])=>{n[k]=$(i).value.trim();});
+ try{await setDoc(doc(db,"settings","links"),d);await setDoc(doc(db,"settings","site"),n,{merge:true});await saved("lm");}catch(e){$("lm").textContent="Gagal menyimpan. Periksa aturan Firestore.";}};
 const tx=el=>[...el.childNodes].map(n=>n.nodeType===3?n.textContent:n.tagName==="A"?"["+n.textContent+"]("+n.getAttribute("href")+")":n.textContent).join("").replace(/\s+/g," ").trim();
 const conv=sec=>{const o=[];[...sec.children].forEach(c=>{const g=c.tagName;if(g==="H2")o.push("# "+tx(c));else if(g==="H3")o.push("## "+tx(c));else if(g==="P")o.push(tx(c));else if(g==="UL")o.push([...c.children].map(li=>"- "+tx(li)).join("\n"));else if(c.classList.contains("st"))o.push("## "+c.querySelector("b").textContent+"\n"+c.querySelector("span").textContent);else if(g==="DETAILS")o.push("## "+c.querySelector("summary").textContent+"\n"+tx(c.querySelector("p")));});return o.join("\n\n");};
 $("ld").onclick=()=>{KEYS.forEach(([k])=>{if(!$("t_"+k).value.trim())$("t_"+k).value=PAGE_DEFAULTS["t_"+k];if(!$("b_"+k).value.trim())$("b_"+k).value=PAGE_DEFAULTS["b_"+k];});$("pm").textContent="Teks bawaan dimuat. Periksa lalu tekan Simpan menu navigasi.";};
