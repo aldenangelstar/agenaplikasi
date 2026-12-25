@@ -503,8 +503,8 @@ async function infoPage(path, request, env, ctx) {
   return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
-function notFound() {
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title></head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, 404);
+function notFound(status = 404) {
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title></head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, status);
 }
 
 const redirect = to => new Response(null, { status: 301, headers: { "Location": to, "Cache-Control": "public, max-age=300" } });
@@ -661,7 +661,7 @@ export default {
       if (p.startsWith("/app/")) {
         const apps = await getApps(ctx);
         const a = apps.find(x => x.slug === seg.slice(4).toLowerCase());
-        return a ? redirect("/" + a.slug) : notFound();
+        return a ? redirect("/" + a.slug) : notFound(410);
       }
 
       if (Object.hasOwn(INFO, seg)) return p === "/" + seg ? await infoPage(seg, request, env, ctx) : redirect("/" + seg);
@@ -683,7 +683,8 @@ export default {
     }
 
     const r = await env.ASSETS.fetch(request);
-    if (r.status === 404 && single) return notFound();
+    /* slug yang tidak dipakai aplikasi mana pun = 410 (Gone) */
+    if (r.status === 404 && single) return notFound(RESERVED.has(seg.toLowerCase()) ? 404 : 410);
     return r;
   }
 };
