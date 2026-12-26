@@ -88,7 +88,7 @@ input::placeholder,textarea::placeholder{text-transform:uppercase;font-weight:70
 <script type="module">
 import {app} from "./firebase-config.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where,serverTimestamp,arrayUnion} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let editId=null,items=[],started=false,slugTouched=false;
@@ -224,7 +224,7 @@ $("sp").onclick=async()=>{const d={};KEYS.forEach(([k])=>{d["t_"+k]=$("t_"+k).va
 $("list").onclick=async e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.getAttribute("data-x"),ed=b.getAttribute("data-e");
- if(x&&confirm("Hapus aplikasi ini?")){try{await deleteDoc(doc(db,"apps",x));await afterChange();}catch(err){$("lmsg").textContent="Gagal menghapus aplikasi. Periksa koneksi dan izin admin Firestore.";}}
+ if(x&&confirm("Hapus aplikasi ini? Slug aktif dan seluruh riwayat slug aplikasi akan ditandai permanen sebagai 410 Gone.")){try{const a=items.find(i=>i.id===x)||{},old=a.slug?slug(a.slug):(effOf().get(x)||"");const retired=[...new Set([old,...(Array.isArray(a.legacySlugs)?a.legacySlugs:[])].map(slug).filter(Boolean))];if(retired.length)await setDoc(doc(db,"settings","slugHistory"),{goneSlugs:arrayUnion(...retired)},{merge:true});await deleteDoc(doc(db,"apps",x));await afterChange();}catch(err){$("lmsg").textContent="Gagal menghapus aplikasi atau menyimpan riwayat slug. Tidak ada jaminan URL lama sudah ditandai 410; periksa koneksi dan izin Firestore.";}}
  if(ed){const a=items.find(i=>i.id===ed);if(!a)return;editId=ed;$("ft").textContent="Ubah Aplikasi";$("tabf").textContent="Ubah Aplikasi";$("n").value=a.name||"";$("k").value=a.cat||"";iconData=(a.icon||"").startsWith("data:")?a.icon:"";oldIcon=iconData?"":(a.icon||"");prev();$("if").value="";$("u").value=a.url||"";$("ab").value=a.about||"";$("up").value=a.updated||"";$("vr").value=a.version||"";$("mo").value=a.minOs||"";$("sz").value=a.size||"";$("slg").value=a.slug?slug(a.slug):(effOf().get(ed)||"");slugTouched=true;seoTitleTouched=!!a.seoTitle&&a.seoTitle!==makeSeoTitle(a.name||"");seoDescTouched=!!a.seoDesc&&a.seoDesc!==makeSeoDesc(a.about||"")&&a.seoDesc!==makeLegacySeoDesc(a.about||"");$("seot").value=a.seoTitle||makeSeoTitle(a.name||"");$("seod").value=a.seoDesc||makeSeoDesc(a.about||"");$("act").checked=a.active!==false;slHint();$("msg").textContent="";showTab("tf");}};
 const reset=()=>{editId=null;iconData="";oldIcon="";seoTitleTouched=false;seoDescTouched=false;prev();$("if").value="";$("ft").textContent="Tambah Aplikasi";$("tabf").textContent="Tambah Aplikasi";["n","k","u","ab","up","vr","mo","sz","slg","seot","seod"].forEach(i=>$(i).value="");$("act").checked=true;slugTouched=false;slHint();};
 $("cl").onclick=()=>{reset();$("msg").textContent="";showTab("tl");};
@@ -246,10 +246,13 @@ $("sv").onclick=async()=>{
  if(RES.has(s)){$("msg").textContent="Slug \""+s+"\" dipakai sistem. Pilih slug lain.";return;}
  if(taken(s,editId)){if(!editId&&!slugTouched)s=uniq(s,null);else{$("msg").textContent="Slug \""+s+"\" sudah dipakai aplikasi lain.";return;}}
  try{const q=await getDocs(query(collection(db,"apps"),where("slug","==",s)));if(q.docs.some(d=>d.id!==editId)){$("msg").textContent="Slug \""+s+"\" sudah dipakai aplikasi lain.";return;}}catch(e){}
+ let legacySlugs=[];
  if(editId){const was=items.find(i=>i.id===editId)||{};const old=was.slug?slug(was.slug):(effOf().get(editId)||"");
-  if(old&&old!==s&&!confirm("Slug diubah dari \""+old+"\" menjadi \""+s+"\". Alamat lama tidak akan bisa dibuka lagi dan tautan yang sudah dibagikan akan menghasilkan 404. Lanjutkan?"))return;}
+  legacySlugs=Array.isArray(was.legacySlugs)?was.legacySlugs.slice():[];
+  if(old&&old!==s){if(!confirm("Slug diubah dari "+JSON.stringify(old)+" menjadi "+JSON.stringify(s)+". Slug lama akan dialihkan permanen (301) ke alamat baru. Lanjutkan?"))return;legacySlugs=[...new Set([...legacySlugs,old])].filter(x=>x!==s);}}
+
  const icon0=iconData||oldIcon,isImg=/^data:image\//.test(icon0),old0=editId?(items.find(i=>i.id===editId)||{}):{},meta={hasIcon:isImg,iconText:isImg?"":icon0,iconVer:iconData?Date.now().toString(36):(old0.iconVer||(isImg?Date.now().toString(36):""))};
- const data={...meta,name,cat:$("k").value.trim()||"Lainnya",icon:iconData||oldIcon,url,about:$("ab").value.trim(),updated:$("up").value,version:$("vr").value.trim(),minOs:$("mo").value.trim(),size:$("sz").value.trim(),slug:s,seoTitle:$("seot").value.trim(),seoDesc:$("seod").value.trim(),active:$("act").checked};
+ const data={...meta,name,cat:$("k").value.trim()||"Lainnya",icon:iconData||oldIcon,url,about:$("ab").value.trim(),updated:$("up").value,version:$("vr").value.trim(),minOs:$("mo").value.trim(),size:$("sz").value.trim(),slug:s,legacySlugs,seoTitle:$("seot").value.trim(),seoDesc:$("seod").value.trim(),active:$("act").checked};
  try{if(editId)await setDoc(doc(db,"apps",editId),old0.draft&&data.active?{...data,draft:false,createdAt:serverTimestamp()}:data,{merge:true});else await addDoc(collection(db,"apps"),{...data,clicks:0,...(data.active?{createdAt:serverTimestamp()}:{draft:true})});reset();$("msg").textContent="";showTab("tl");await afterChange();}
  catch(e){$("msg").textContent="Gagal menyimpan. Pastikan akun ini adalah admin di aturan Firestore.";}};
 </script></body></html>
