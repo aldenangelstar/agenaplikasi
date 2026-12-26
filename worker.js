@@ -268,6 +268,22 @@ function applyAdmin(rw, sd) {
   const on = (sel, fn) => rw.on(sel, { element: fn });
   /* Penanda: halaman sudah berisi teks Admin terbaru, jadi cache perangkat tidak boleh menimpanya. */
   on("body", e => e.setAttribute("data-sd", "1"));
+  /* Meta deskripsi beranda dari Admin. Kosong = tetap memakai bawaan index.html. */
+  const md = String(S.metaDesc || "").replace(/\s+/g, " ").trim();
+  if (md) {
+    on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', e => e.setAttribute("content", md));
+    let buf = "";
+    rw.on('head script[type="application/ld+json"]', { text(c) {
+      buf += c.text;
+      if (!c.lastInTextNode) { c.remove(); return; }
+      let out = buf; buf = "";
+      try {
+        const j = JSON.parse(out), site = (j["@graph"] || []).filter(x => x.description && /^(WebSite|WebPage)$/.test(x["@type"]));
+        if (site.length) { site.forEach(x => { x.description = md; }); out = json(j); }
+      } catch (_) {}
+      c.replace(out, { html: true });
+    } });
+  }
   if (S.statNum === "") on("#kepercayaan .stats > div", e => e.setAttribute("hidden", ""));
   if (String(S.logo || "").startsWith("data:image/")) on("#lg", e => e.setAttribute("src", S.logo));
   if (S.allBtn && !/semua aplikasi|^koleksi apk$/i.test(S.allBtn)) {
@@ -319,52 +335,22 @@ async function home(request, env, ctx) {
 /* ---------- SEO otomatis per aplikasi ----------
    Judul dan deskripsi dibuat dari data tiap aplikasi (nama, versi, ukuran, Android, kalimat pembuka deskripsi),
    jadi setiap halaman berbeda. Kalau admin mengisi seoTitle / seoDesc, isian admin yang dipakai. */
-const leadLine = a => {
-  /* Ambil paragraf pengantar dari kolom Tentang Aplikasi saja.
-     Judul bagian dan daftar fitur tidak dijadikan deskripsi SEO. */
-  const blocks = String(a.about || "").replace(/\r/g, "").split(/\n\s*\n/);
-  for (const block of blocks) {
-    const lines = block.split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim());
-    const prose = lines.filter(l => l && !/^#{1,6}\s/.test(l) && !/^[*\-\u2022]/.test(l)
-      && !/^fitur\s+(dan|&)\s+keunggulan:?$/i.test(l));
-    const text = prose.join(" ").trim();
-    if (text.length >= 1) return text;
-  }
-  return "";
-};
-
-function autoTitle(a) {
-  return `${String(a.name || "").trim()} - Unduh Aplikasi`;
-}
-
-function autoDesc(a) {
-  /* Deskripsi diambil dari paragraf pengantar Tentang Aplikasi, lalu ditutup
-     dengan satu kalimat promosi yang diminta. Tidak menambahkan fitur,
-     keunggulan, versi, ukuran, Android, atau kategori. */
-  const promo = "Akses cepat login dan download sekarang!";
-  const lead = leadLine(a).replace(/\s+/g, " ").trim();
-  if (!lead) return `${a.name}: ${promo}`;
-  const maxLead = 300 - promo.length - 1;
-  const cleanLead = lead.length > maxLead ? lead.slice(0, maxLead).replace(/\s+\S*$/, "").trim() : lead;
-  return cleanLead ? cleanLead + " " + promo : promo;
-}
+/* Judul dan deskripsi SEO seragam untuk semua aplikasi. Format yang sama ada di admin.html. */
+const seoName = a => String(a.name || "").trim();
+const autoTitle = a => `${seoName(a)} – Platform Digital Modern dengan Akses Cepat & Aman`;
+const autoDesc = a => `${seoName(a)} adalah sebuah platform digital yang dirancang untuk memberikan pengalaman penggunaan yang sederhana, cepat, dan nyaman di berbagai perangkat.`;
 
 function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
-  let title = (a.seoTitle || autoTitle(a)).slice(0, 100);
-  if (!/agen aplikasi/i.test(title)) title += " | " + HOME_TITLE;
-  const savedDesc = String(a.seoDesc || "").replace(/\s+/g, " ").trim();
-  const legacyAutoDesc = leadLine(a).replace(/\s+/g, " ").trim();
-  /* Upgrade deskripsi otomatis versi lama, tetapi pertahankan SEO Description
-     manual yang berbeda dari paragraf pengantar aplikasi. */
-  const d = (!savedDesc || savedDesc === legacyAutoDesc ? autoDesc(a) : savedDesc).trim();
+  const title = autoTitle(a);
+  const d = autoDesc(a);
   const image = iconUrl(a);
   const ld = {
     "@context": "https://schema.org",
     "@graph": [
       { "@type": "WebPage", "@id": url + "#webpage", "url": url, "name": title, "description": d, "inLanguage": "id-ID",
         "isPartOf": { "@id": SITE + "/#website" }, "breadcrumb": { "@id": url + "#breadcrumb" }, "primaryImageOfPage": image, "thumbnailUrl": image },
-      { "@type": "SoftwareApplication", "name": a.name, "description": String(a.about || d).replace(/\s+/g, " ").trim().slice(0, 300), "url": url, "image": image,
+      { "@type": "SoftwareApplication", "name": a.name, "description": d, "url": url, "image": image,
         "applicationCategory": /game/i.test(a.cat || "") ? "GameApplication" : "MobileApplication",
         "operatingSystem": osLabel(a) || "Android",
         ...(a.version ? { "softwareVersion": a.version } : {}), ...(a.size ? { "fileSize": a.size } : {}),
@@ -453,7 +439,7 @@ ${favLink(a)}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="675">'}
+<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="${a.img ? "summary" : "summary_large_image"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap">
