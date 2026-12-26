@@ -329,7 +329,7 @@ function render(){
  const q=$("q").value.trim().toLowerCase();
  if(!loaded&&ssr&&cat==="All"&&!q)return; /* jangan timpa grid server dengan data lama */
  const list=APPS.filter(a=>(cat==="All"||a.cat===cat)&&(!q||((a.name||"")+" "+(a.desc||"")).toLowerCase().includes(q)));
- const html=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="icw"><div class="ico" aria-hidden="true">'+ico(a,i>5)+'</div></div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
+ const html=list.map((a,i)=>'<article class="card">'+hot(a)+'<div class="icw"><div class="ico" aria-hidden="true">'+ico(a,i>=24)+'</div></div><h3>'+esc(a.name||"")+'</h3><a class="btn" data-a="'+esc(a.id)+'" href="/'+esc(a.slug)+'">'+esc(TX.btnCard)+'</a></article>').join("");
  if(html!==lastGrid){$("grid").innerHTML=html;lastGrid=html;}
  $("empty").hidden=list.length>0;}
 const SP="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z";
