@@ -2,12 +2,12 @@ const PROJECT = "agen-aplikasi";
 const SITE = "https://agenaplikasi.site";
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
 const API = `${FS}/apps`;
-const FIELDS = ["terbaru", "name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc"];
+const FIELDS = ["terbaru", "name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc", "legacySlugs"];
 // Semua aplikasi aktif dirender pada halaman utama; tanpa infinite scroll atau paginasi.
 const HOME_TITLE = "Agen Aplikasi";
 const APPS_KEY = "https://cache.local/apps-v5";
-const BACKUP_KEY = "https://cache.local/apps-backup-v5";
 const SITE_KEY = "https://cache.local/site-v2";
+const SLUG_HISTORY_KEY = "https://cache.local/slug-history-v1";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
 const FAIL_KEY = "https://cache.local/apps-fail";
@@ -36,7 +36,7 @@ const cacheVersion = async ctx => {
     return String((sd && sd.site && sd.site.cachePurgedAt) || 0);
   } catch (e) {
     console.error("[apps] cacheVersion gagal:", e && e.stack || e);
-    return "0";
+    return null;
   }
 };
 async function readCacheJson(cache, key) {
@@ -69,8 +69,12 @@ async function getApps(ctx) {
   const ver = await cacheVersion(ctx);
   const key = APPS_KEY + "/" + ver;
 
-  const hit = await readCacheJson(cache, key);
-  if (Array.isArray(hit)) return hit;
+  /* Jika versi Firestore tidak bisa dibaca, lewati cache: versi "0" lama
+     tidak boleh dipakai sebagai alasan untuk menyajikan data usang. */
+  if (ver !== null) {
+    const hit = await readCacheJson(cache, key);
+    if (Array.isArray(hit)) return hit;
+  }
 
   try {
     /* jeda 15 detik setelah gagal, agar Firestore tidak dicoba ulang di setiap request */
@@ -78,12 +82,9 @@ async function getApps(ctx) {
     return await loadApps(ctx, ver);
   } catch (e) {
     if (!/jeda/.test(e && e.message)) writeCache(ctx, cache, FAIL_KEY, 1, 15);
-    const backup = await readCacheJson(cache, BACKUP_KEY);
-    console.error("[apps] Firestore gagal dimuat:", e && e.stack || e);
-    if (backup && Array.isArray(backup.apps) && backup.apps.length) {
-      console.warn("[apps] memakai backup cache terakhir:", backup.apps.length, "aplikasi");
-      return backup.apps;
-    }
+    /* Jangan tampilkan backup berumur hingga 7 hari sebagai data terkini:
+       aplikasi yang baru dinonaktifkan/dihapus bisa muncul kembali. */
+    console.error("[apps] Firestore gagal dimuat; data lama tidak akan diterbitkan:", e && e.stack || e);
     throw e;
   }
 }
@@ -178,11 +179,18 @@ async function loadApps(ctx, ver) {
     delete a._adminSlug;
   }
 
+  /* Normalisasi riwayat slug. Hanya slug lama dari aplikasi yang masih aktif
+     yang dapat dialihkan; aplikasi nonaktif tidak ikut membentuk alias. */
+  for (const a of apps) {
+    a.legacySlugs = Array.isArray(a.legacySlugs)
+      ? [...new Set(a.legacySlugs.map(x => slugify(x)).filter(x => x && x !== a.slug && !RESERVED.has(x)))]
+      : [];
+  }
+
   /* Slug dibagikan dalam urutan nama (URL lama tetap), baru katalog diurutkan terbaru dulu. */
   apps.sort((x, y) => y.created - x.created || x.id.localeCompare(y.id));
 
-  writeCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
-  writeCache(ctx, cache, BACKUP_KEY, { ver, apps }, 604800);
+  if (ver !== null) writeCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
   console.log("[apps] Firestore berhasil dimuat:", apps.length, "aplikasi; slug admin terbaca:", apps.filter(a => a.slug).length);
   return apps;
 }
@@ -192,12 +200,10 @@ const iconNow = a => iconHtml(a).replace('loading="lazy" ', "");
 /* Favicon halaman aplikasi = ikon aplikasi itu sendiri; tanpa ikon gambar memakai ikon situs. */
 const favLink = a => a.img
   ? `<link rel="icon" href="/icon/${esc(a.id)}${a.iv ? "?v=" + esc(a.iv) : ""}">`
-  : '<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4">';
+  : '<link rel="icon" href="/favicon.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=5">';
 const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` : `${SITE}/og-image.jpg`;
 
-/* Favicon halaman aplikasi dibuat bulat di browser: ikon digambar ke kanvas berbentuk lingkaran, lalu dipasang sebagai favicon.
-   Kalau browser tidak mendukung atau gambar gagal dimuat, favicon tetap ikon asli dari <link> di atas (tidak ada yang rusak). */
-const FAV_ROUND = `<script>(function(){var l=document.querySelector('link[rel="icon"][href^="/icon/"]');if(!l)return;var i=new Image();i.onload=function(){try{var s=96,c=document.createElement("canvas");c.width=c.height=s;var x=c.getContext("2d");x.imageSmoothingQuality="high";x.beginPath();x.arc(s/2,s/2,s/2,0,Math.PI*2);x.clip();var w=i.naturalWidth,h=i.naturalHeight,m=Math.min(w,h);x.drawImage(i,(w-m)/2,(h-m)/2,m,m,0,0,s,s);var n=document.createElement("link");n.rel="icon";n.type="image/png";n.href=c.toDataURL("image/png");l.replaceWith(n)}catch(e){}};i.src=l.href})()</script>`;
+/* Gunakan ikon aplikasi asli tanpa crop, Canvas, atau pembentukan lingkaran tambahan. */
 
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
@@ -443,7 +449,7 @@ function standalonePage(apps, a, sd) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-${favLink(a)}${a.img ? FAV_ROUND : ""}
+${favLink(a)}
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
@@ -500,7 +506,7 @@ async function infoPage(path, request, env, ctx) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
   const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(P["t_" + v[0]] || PAGE_NAMES[v[0]] || v[1])}</a>`).join("");
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=4"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" href="/favicon.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=5"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.png" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
 function notFound(status = 404) {
@@ -534,6 +540,23 @@ async function getDocument(path) {
   if (!r.ok) throw new Error("firestore read " + r.status);
   return fromFields((await r.json()).fields || {});
 }
+async function getRetiredSlugs(ctx) {
+  const cache = caches.default;
+  const key = new Request(SLUG_HISTORY_KEY);
+  const hit = await cache.match(key);
+  if (hit) return new Set((await hit.json()).goneSlugs || []);
+  const data = await getDocument("settings/slugHistory");
+  const goneSlugs = Array.isArray(data && data.goneSlugs) ? data.goneSlugs.map(x => slugify(x)) : [];
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify({ goneSlugs }), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" }
+  })).catch(e => console.error("[slug] cache gagal:", e && e.message || e)));
+  return new Set(goneSlugs);
+}
+async function retiredSlugResponse(ctx, requested) {
+  const gone = await getRetiredSlugs(ctx);
+  return gone.has(requested) ? notFound(410) : notFound(404);
+}
+
 async function getSiteData() {
   const [site, links, pages] = await Promise.all([
     getDocument("settings/site"), getDocument("settings/links"), getDocument("settings/pages")
@@ -576,7 +599,7 @@ async function purge(request) {
     body: JSON.stringify({ fields: { cachePurgedAt: { integerValue: String(Date.now()) } } })
   });
   if (!r.ok) return new Response(JSON.stringify({ ok: false, error: "forbidden" }), { status: 403, headers: h });
-  await Promise.all([caches.default.delete(new Request(SITE_KEY))]);
+  await Promise.all([caches.default.delete(new Request(SITE_KEY)), caches.default.delete(new Request(SLUG_HISTORY_KEY))]);
   return new Response(JSON.stringify({ ok: true, scope: "this-datacenter", maxStaleSeconds: SITE_TTL }), { headers: h });
 }
 
@@ -585,19 +608,16 @@ async function iconResp(id, ctx, v) {
   const cache = caches.default;
   const keyOf = x => new Request("https://cache.local/icon-v1/" + id + "/" + x);
   let key = keyOf(v);
+  /* Status aplikasi harus diverifikasi sebelum cache ikon dibaca. Cache lama
+     tidak boleh membuat ikon aplikasi nonaktif tetap tersedia. */
+  let list;
+  try { list = await getApps(ctx); }
+  catch (e) { return new Response("Sementara tidak tersedia", { status: 503, headers: { "Retry-After": "60", "Cache-Control": "no-store" } }); }
+  const a = list.find(x => x.id === id);
+  if (!a) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+  if (v !== a.iv) { v = ""; key = keyOf(v); }
   const hit = await cache.match(key);
   if (hit) return hit;
-  /* id tak dikenal ditolak tanpa membaca Firestore; nilai v asing tidak membuat kunci cache baru */
-  const list = await getApps(ctx).catch(() => null);
-  if (list) {
-    const a = list.find(x => x.id === id);
-    if (!a) return new Response("Not found", { status: 404, headers: { "Cache-Control": "public, max-age=60" } });
-    if (v !== a.iv) {
-      v = ""; key = keyOf(v);
-      const h2 = await cache.match(key);
-      if (h2) return h2;
-    }
-  }
   const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
   const j = await r.json();
@@ -660,8 +680,9 @@ export default {
       /* URL lama /app/slug diarahkan permanen ke /slug */
       if (p.startsWith("/app/")) {
         const apps = await getApps(ctx);
-        const a = apps.find(x => x.slug === seg.slice(4).toLowerCase());
-        return a ? redirect("/" + a.slug) : notFound(410);
+        const requested = seg.slice(4).toLowerCase();
+        const a = apps.find(x => x.slug === requested || (x.legacySlugs || []).includes(requested));
+        return a ? redirect("/" + a.slug) : await retiredSlugResponse(ctx, requested);
       }
 
       if (Object.hasOwn(INFO, seg)) return p === "/" + seg ? await infoPage(seg, request, env, ctx) : redirect("/" + seg);
@@ -669,12 +690,16 @@ export default {
       /* URL aplikasi: /slug */
       if (single && !RESERVED.has(seg.toLowerCase())) {
         const apps = await getApps(ctx);
-        const a = apps.find(x => x.slug === seg.toLowerCase());
+        const requested = seg.toLowerCase();
+        const a = apps.find(x => x.slug === requested);
         if (a) {
           if (p !== "/" + a.slug) return redirect("/" + a.slug + url.search);
           const sd = await getSiteCached(ctx).catch(() => null);
           return standalonePage(apps, a, sd);
         }
+        const previous = apps.find(x => (x.legacySlugs || []).includes(requested));
+        if (previous) return redirect("/" + previous.slug + url.search);
+        return await retiredSlugResponse(ctx, requested);
       }
     } catch (e) {
       console.error("[worker] request gagal:", request.method, p, e && e.stack || e);
@@ -683,8 +708,6 @@ export default {
     }
 
     const r = await env.ASSETS.fetch(request);
-    /* slug yang tidak dipakai aplikasi mana pun = 410 (Gone) */
-    if (r.status === 404 && single) return notFound(RESERVED.has(seg.toLowerCase()) ? 404 : 410);
     return r;
   }
 };
