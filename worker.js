@@ -208,7 +208,7 @@ const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` :
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
 const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">TERBARU</span>` : "";
-const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${i < 6 ? iconNow(a) : iconHtml(a)}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${i < 24 ? iconNow(a) : iconHtml(a)}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
