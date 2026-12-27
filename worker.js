@@ -261,7 +261,7 @@ const fmt = (tx, faq) => { let h = "", ul = false, p = [], open = false;
   fp(); fu(); if (open) h += "</details>"; return h; };
 
 /* Teks dan tautan dari Admin dimasukkan ke beranda di server, agar pengunjung dan Google membaca isi yang sama. */
-const PAGE_NAMES = { about: "Tentang Kami", download: "Panduan Unduh", install: "Panduan Pemasangan", privacy: "Kebijakan Privasi", faq: "Pertanyaan Umum", reviews: "Ulasan" };
+const PAGE_NAMES = { about: "Tentang Kami", download: "Panduan Unduh", install: "Panduan Instal", privacy: "Kebijakan Privasi", faq: "FAQ", reviews: "Ulasan" };
 
 function applyAdmin(rw, sd) {
   const S = sd.site || {}, L = sd.links || {}, P = sd.pages || {};
@@ -404,13 +404,13 @@ const starsHtml = n => {
   }
   return h;
 };
-const DEFAULT_REVIEW = "Di Agen Aplikasi, anda dapat mengenal aplikasi dan game sebelum mengunduhnya. Setiap ulasan membahas fitur utama, versi, ukuran berkas, dan kecocokan perangkat secara ringkas.";
+const DEFAULT_REVIEW = "Melalui Agen Aplikasi, pengunjung dapat mengenal beragam APK terbaru dan game Android sebelum mengunduhnya. Setiap ulasan menyajikan informasi mengenai fitur utama, versi, ukuran berkas, dan kompatibilitas perangkat secara ringkas berdasarkan riset, peninjauan berkala, serta masukan dan pengalaman pengguna komunitas resmi.";
 function reviewBox(S) {
   const n = S.stars !== undefined && S.stars !== null && S.stars !== "" ? Number(S.stars) : 4.5;
   const hasStat = "statNum" in S;
   const num = hasStat ? S.statNum : "37.252";
   const stat = num ? `<div class="stats"><div><b>${esc(num)}</b><small>${esc(S.statLabel || "Member Komunitas")}</small></div></div>` : "";
-  return `<section class="box"><h2>${esc(S.secReviews || "Ulasan Aplikasi")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
+  return `<section class="box"><h2>${esc(S.secReviews || "Ulasan")}</h2><div class="stars" role="img" aria-label="Peringkat ${esc(n)} dari 5">${starsHtml(n)}</div><p>${esc(S.reviewsText || DEFAULT_REVIEW)}</p>${stat}</section>`;
 }
 
 function standalonePage(apps, a, sd) {
