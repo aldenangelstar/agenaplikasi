@@ -592,7 +592,7 @@ async function purge(request) {
 async function iconResp(id, ctx, v) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return new Response("Not found", { status: 404 });
   const cache = caches.default;
-  const keyOf = x => new Request("https://cache.local/icon-v1/" + id + "/" + x);
+  const keyOf = x => new Request("https://cache.local/icon-v2/" + id + "/" + x);
   let key = keyOf(v);
   /* Status aplikasi harus diverifikasi sebelum cache ikon dibaca. Cache lama
      tidak boleh membuat ikon aplikasi nonaktif tetap tersedia. */
@@ -607,9 +607,13 @@ async function iconResp(id, ctx, v) {
   const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
   const j = await r.json();
-  const m = String(j.fields?.icon?.stringValue || "").match(/^data:(image\/(?:png|jpeg|webp|gif));base64,(.+)$/);
+  const m = String(j.fields?.icon?.stringValue || "").match(/^data:(image\/(?:png|jpeg|jpg|webp|gif|avif));base64,([A-Za-z0-9+/=]+)$/i);
   if (!m) return new Response("Not found", { status: 404 });
-  const bin = atob(m[2]);
+  /* Hanya kirim data yang benar-benar gambar (periksa tanda awal berkas). */
+  let bin = "";
+  try { bin = atob(m[2]); } catch (e) {}
+  const sig = { png: /^\x89PNG/, jpeg: /^\xFF\xD8\xFF/, jpg: /^\xFF\xD8\xFF/, webp: /^RIFF[\s\S]{4}WEBP/, gif: /^GIF8/, avif: /^[\s\S]{4}ftypavi[fs]/ }[m[1].slice(6).toLowerCase()];
+  if (!sig.test(bin)) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const res = new Response(bytes, { headers: { "Content-Type": m[1], "Cache-Control": v ? "public, max-age=31536000, immutable" : "public, max-age=300" } });
