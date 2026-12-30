@@ -222,11 +222,47 @@ function cari(e){e.preventDefault();var q=g("q");q.scrollIntoView({block:"center
 g("hm").addEventListener("click",function(e){var a=e.target.closest("a");if(!a)return;if(a.getAttribute("href")==="#q")cari(e);this.open=false});
 d.addEventListener("click",function(e){if(!g("hm").contains(e.target))g("hm").open=false});
 g("bnt").onclick=function(){d.querySelector('.nav [data-i="about"]').click()};
-var ids=["beranda","katalog","komunitas"],bn=d.querySelectorAll(".bn [data-s]"),tk=0;
-function act(){tk=0;var y=innerHeight*.35,cur="beranda";ids.forEach(function(i){var e=g(i);if(e&&e.getBoundingClientRect().top<=y)cur=i});
- if(scrollY<60)cur="beranda";else if(innerHeight+scrollY>=d.documentElement.scrollHeight-4)cur="komunitas";
- bn.forEach(function(a){a.setAttribute("aria-current",a.getAttribute("data-s")===cur)})}
-addEventListener("scroll",function(){if(!tk)tk=requestAnimationFrame(act)},{passive:true});act();})();
+var ids=["beranda","katalog","komunitas"],bn=d.querySelectorAll(".bn [data-s]"),last="beranda";
+function setActive(cur){
+ if(!cur||cur===last)return;
+ last=cur;
+ bn.forEach(function(a){a.setAttribute("aria-current",String(a.getAttribute("data-s")===cur))});
+}
+/* IntersectionObserver mengamati section tanpa membaca getBoundingClientRect()
+   pada setiap event scroll, sehingga menghindari forced synchronous layout. */
+if("IntersectionObserver" in window){
+ var visible=new Map();
+ var navObserver=new IntersectionObserver(function(entries){
+  entries.forEach(function(entry){
+   if(entry.isIntersecting)visible.set(entry.target.id,entry);
+   else visible.delete(entry.target.id);
+  });
+  var current=null,top=Infinity;
+  visible.forEach(function(entry,id){
+   var t=entry.boundingClientRect.top;
+   if(t<top){top=t;current=id;}
+  });
+  if(scrollY<60)current="beranda";
+  if(current)setActive(current);
+ },{root:null,rootMargin:"-30% 0px -55% 0px",threshold:0});
+ ids.forEach(function(id){var section=g(id);if(section)navObserver.observe(section)});
+}else{
+ /* Fallback browser lama: satu batch pembacaan layout per frame. */
+ var pending=0,sections=ids.map(g);
+ function updateFallback(){
+  pending=0;
+  var y=innerHeight*.35,cur="beranda";
+  sections.forEach(function(section,n){
+   if(section&&section.getBoundingClientRect().top<=y)cur=ids[n];
+  });
+  if(scrollY<60)cur="beranda";
+  else if(innerHeight+scrollY>=d.documentElement.scrollHeight-4)cur="komunitas";
+  setActive(cur);
+ }
+ addEventListener("scroll",function(){if(!pending)pending=requestAnimationFrame(updateFallback)},{passive:true});
+ updateFallback();
+}
+})();
 </script>
 <script>
 (function(){
