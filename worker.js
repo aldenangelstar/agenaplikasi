@@ -195,8 +195,16 @@ async function loadApps(ctx, ver) {
   return apps;
 }
 
-const iconHtml = a => a.img ? `<img src="/icon/${esc(a.id)}${a.iv ? "?v=" + a.iv : ""}" alt="Ikon ${esc(a.name)}" width="72" height="72" loading="lazy" decoding="async">` : esc(a.emoji || "📱");
-const iconNow = a => iconHtml(a).replace('loading="lazy" ', "");
+/* Satu renderer ikon untuk mengatur prioritas secara eksplisit.
+   Ikon katalog di atas fold tetap eager seperti perilaku sebelumnya;
+   ikon di bawah fold memakai lazy loading. */
+const iconHtml = (a, opts = {}) => {
+  if (!a.img) return esc(a.emoji || "📱");
+  const priority = opts.priority === true;
+  const loading = opts.loading === "lazy" ? ' loading="lazy"' : ' loading="eager"';
+  return `<img src="/icon/${esc(a.id)}${a.iv ? "?v=" + a.iv : ""}" alt="Ikon ${esc(a.name)}" width="72" height="72"${loading}${priority ? ' fetchpriority="high"' : ""} decoding="async">`;
+};
+const iconNow = a => iconHtml(a, { loading: "eager" });
 /* Favicon halaman aplikasi = ikon aplikasi itu sendiri; tanpa ikon gambar memakai ikon situs. */
 const favLink = a => a.img
   ? `<link rel="icon" href="/icon/${esc(a.id)}${a.iv ? "?v=" + esc(a.iv) : ""}">`
@@ -208,7 +216,8 @@ const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` :
 /* Kartu katalog: tautan asli ke /slug (halaman aplikasi mandiri). */
 const HOT_MS = 72 * 3600 * 1000;
 const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">TERBARU</span>` : "";
-const card = (a, i, btn) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${i < 24 ? iconNow(a) : iconHtml(a)}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+/* lead hanya untuk satu kandidat LCP yang dipilih dari kartu awal. */
+const card = (a, i, btn, lead) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${iconHtml(a, { loading: i < 24 ? "eager" : "lazy", priority: lead === true })}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -326,8 +335,15 @@ async function home(request, env, ctx) {
     }});
   const sd = await getSiteCached(ctx).catch(() => null);
   if (sd) applyAdmin(rw, sd);
+  /* PageSpeed sebelumnya mengidentifikasi ikon HX45 sebagai kandidat LCP.
+     Pertahankan kartu kedua jika memiliki gambar; jika tidak, pilih gambar pertama
+     hanya dari enam kartu awal (bukan gambar jauh di bawah fold). Verifikasi ulang
+     identitas LCP melalui trace setelah deployment karena kandidat dapat berubah. */
+  const lead = apps[1] && apps[1].img
+    ? 1
+    : apps.slice(0, 6).findIndex(a => a.img);
   if (apps.length) rw = rw.on("#grid", { element(e) {
-    e.setInnerContent(apps.map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard)).join(""), { html: true });
+    e.setInnerContent(apps.map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard, i === lead && !!a.img)).join(""), { html: true });
   }});
   return finish(rw.transform(res));
 }
