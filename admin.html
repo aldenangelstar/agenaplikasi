@@ -50,7 +50,7 @@ input::placeholder,textarea::placeholder{text-transform:uppercase;font-weight:70
   <small>Pengantar footer</small><textarea id="fi" rows="3"></textarea><small>Disclaimer</small><textarea id="fd" rows="4"></textarea>
   <small>Baris hak cipta</small><input id="fc"><small>Logo / favicon (gambar apa saja, otomatis dipotong persegi)</small><input id="lf" type="file" accept="image/*">
   <img id="lp" alt="" style="width:64px;height:64px;border-radius:12px;display:none;margin:6px 0;object-fit:cover">
-  <small>Meta Deskripsi Beranda (untuk Google dan pratinjau tautan; ideal sekitar 150 karakter)</small><textarea id="metad" maxlength="300" rows="3" placeholder="Kosongkan untuk memakai deskripsi bawaan index.html"></textarea><button id="ss">Simpan pengaturan situs</button> <button class="g" id="df">Pakai teks Indonesia bawaan</button> <small id="sm"></small></div>
+  <small>Meta Deskripsi Beranda (untuk Google dan pratinjau tautan; tetap, diatur di index.html)</small><textarea id="metad" rows="3" readonly></textarea><button id="ss">Simpan pengaturan situs</button> <button class="g" id="df">Pakai teks Indonesia bawaan</button> <small id="sm"></small></div>
   <div class="c"><h2>Link Sosial Media</h2><h3>Link 1</h3><input id="jt1" placeholder="Judul tombol, contoh: Grup Telegram" aria-label="Judul tombol Link 1"><input id="ltg" placeholder="Link (https://...)" aria-label="Alamat Link 1"><h3>Link 2</h3><input id="jt2" placeholder="Judul tombol, contoh: Saluran Telegram" aria-label="Judul tombol Link 2"><input id="lc" placeholder="Link (https://...)" aria-label="Alamat Link 2"><h3>Link 3</h3><input id="jt3" placeholder="Judul tombol, contoh: Saluran WhatsApp" aria-label="Judul tombol Link 3"><input id="lwc" placeholder="Link (https://...)" aria-label="Alamat Link 3"><h3>Link 4</h3><input id="jt4" placeholder="Judul tombol, contoh: Grup WhatsApp" aria-label="Judul tombol Link 4"><input id="lg" placeholder="Link (https://...)" aria-label="Alamat Link 4"><button id="sl">Simpan link</button> <small id="lm"></small></div>
  </div>
 
@@ -144,7 +144,7 @@ $("ls").addEventListener("input",()=>{clearTimeout(lsT);lsT=setTimeout(renderLis
 function start(){
  gate();
  unsubs.push(onSnapshot(doc(db,"settings","site"),s=>{if(!ready(s))return;const first=!siteLoaded;siteLoaded=true;gate();const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};
-  if(first||!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;$("metad").value=raw.metaDesc||"";if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
+  if(first||!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;$("metad").value="Download APK dengan mudah dan cepat. Temukan berbagai aplikasi terbaru, game populer, serta informasi lengkap dalam satu platform.";if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
   if(first||!dirty.hm){HF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);}
   if(first||!dirty.lm)LT.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
   if(first||!dirty.cm)CF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
