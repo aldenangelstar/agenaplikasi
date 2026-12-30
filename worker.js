@@ -277,22 +277,7 @@ function applyAdmin(rw, sd) {
   const on = (sel, fn) => rw.on(sel, { element: fn });
   /* Penanda: halaman sudah berisi teks Admin terbaru, jadi cache perangkat tidak boleh menimpanya. */
   on("body", e => e.setAttribute("data-sd", "1"));
-  /* Meta deskripsi beranda dari Admin. Kosong = tetap memakai bawaan index.html. */
-  const md = String(S.metaDesc || "").replace(/\s+/g, " ").trim();
-  if (md) {
-    on('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]', e => e.setAttribute("content", md));
-    let buf = "";
-    rw.on('head script[type="application/ld+json"]', { text(c) {
-      buf += c.text;
-      if (!c.lastInTextNode) { c.remove(); return; }
-      let out = buf; buf = "";
-      try {
-        const j = JSON.parse(out), site = (j["@graph"] || []).filter(x => x.description && /^(WebSite|WebPage)$/.test(x["@type"]));
-        if (site.length) { site.forEach(x => { x.description = md; }); out = json(j); }
-      } catch (_) {}
-      c.replace(out, { html: true });
-    } });
-  }
+  /* Deskripsi beranda hanya berasal dari index.html; isian lama S.metaDesc di database sengaja diabaikan. */
   if (S.statNum === "") on("#kepercayaan .stats > div", e => e.setAttribute("hidden", ""));
   if (String(S.logo || "").startsWith("data:image/")) on("#lg", e => e.setAttribute("src", S.logo));
   if (S.allBtn && !/semua aplikasi|^koleksi apk$/i.test(S.allBtn)) {
