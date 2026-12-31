@@ -217,7 +217,7 @@ const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` :
 const HOT_MS = 72 * 3600 * 1000;
 const hot = a => a.terbaru === true ? '<span class="hot">TERBARU</span>' : a.created && Date.now() < a.created + HOT_MS ? `<span class="hot" data-h="${a.created + HOT_MS}">TERBARU</span>` : "";
 /* lead hanya untuk satu kandidat LCP yang dipilih dari kartu awal. */
-const card = (a, i, btn, lead) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${iconHtml(a, { loading: i < 24 ? "eager" : "lazy", priority: lead === true })}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
+const card = (a, i, btn, lead) => `<article class="card">${hot(a)}<div class="icw"><div class="ico" aria-hidden="true">${iconHtml(a, { loading: i < 9 ? "eager" : "lazy", priority: lead === true })}</div></div><h3>${esc(a.name)}</h3><a class="btn" data-a="${esc(a.id)}" href="/${esc(a.slug)}">${esc(btn || "Unduh")}</a></article>`;
 
 /* Mengubah teks "Tentang" aplikasi (paragraf, judul fitur, daftar poin) menjadi HTML */
 const fa = t => {
@@ -273,7 +273,10 @@ const fmt = (tx, faq) => { let h = "", ul = false, p = [], open = false;
 const PAGE_NAMES = { about: "Tentang Kami", download: "Panduan Unduh", install: "Panduan Instal", privacy: "Kebijakan Privasi", faq: "FAQ", reviews: "Ulasan" };
 
 function applyAdmin(rw, sd) {
-  const S = sd.site || {}, L = sd.links || {}, P = sd.pages || {};
+  const S = { ...sd.site }, L = sd.links || {}, P = { ...sd.pages };
+  if (S.secReviews === "Ulasan") S.secReviews = "Ulasan Pengguna";
+  if (P.t_reviews === "Ulasan") P.t_reviews = "Ulasan Pengguna";
+  if ("rating" in S) rw = rw.on("#nilai", { element(e) { if (S.rating) { e.setInnerContent(S.rating + "/5"); } else { e.setAttribute("hidden", ""); } } });
   const on = (sel, fn) => rw.on(sel, { element: fn });
   /* Penanda: halaman sudah berisi teks Admin terbaru, jadi cache perangkat tidak boleh menimpanya. */
   on("body", e => e.setAttribute("data-sd", "1"));
@@ -285,12 +288,12 @@ function applyAdmin(rw, sd) {
     rw.on('.bn [data-s="katalog"]', { text(c) { if (!c.text.trim()) return; if (done) c.remove(); else { c.replace(String(S.allBtn)); done = true; } } });
   }
   const text = (id, v) => { if (v) on("#" + id, e => e.setInnerContent(String(v))); };
-  for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jtgt", "btnTgGroup"], ["jct", "btnTgChannel"], ["jwct", "btnWaChannel"], ["jgt", "btnWaGroup"]]) text(id, S[k]);
+  for (const [id, k] of [["sn", "siteName"], ["fh", "siteName"], ["fi", "footerIntro"], ["fd", "disclaimer"], ["fc", "copyright"], ["katalog", "secCatalog"], ["sr", "secReviews"], ["srp", "reviewsText"], ["si", "secInfo"], ["sk", "secCommunity"], ["skp", "communityText"], ["jtgt", "btnTgGroup"], ["jct", "btnTgChannel"], ["jwct", "btnWaChannel"], ["jgt", "btnWaGroup"]]) text(id, k === "disclaimer" ? String(S[k] || "").replace(/^\s*disclaimer\s*:?\s*/i, "") : S[k]);
   if ("statNum" in S) { text("snum", S.statNum); text("slbl", S.statLabel); }
   if (S.tagline && !/^Kumpulan\b/i.test(S.tagline.trim())) on("#st", e => e.setInnerContent(String(S.tagline).split("|").map(l => "<span>" + esc(l.trim()) + "</span>").join(""), { html: true }));
   if (S.searchPh) on("#q", e => { e.setAttribute("placeholder", S.searchPh); e.setAttribute("aria-label", S.searchPh); });
   if (S.stars !== undefined && S.stars !== "") on("#stars", e => e.setInnerContent(starsHtml(Number(S.stars)), { html: true }));
-  for (const [id, u] of [["jtg", L.tgGroup], ["jc", L.community], ["jwc", L.waChannel], ["jg", L.group]]) if (safe(u) !== "#") on("#" + id, e => { e.setAttribute("href", u); e.removeAttribute("hidden"); });
+  for (const [id, u] of [["jtg", L.tgGroup], ["jc", L.community], ["jwc", L.waChannel], ["jg", L.group], ["jyt", L.youtube], ["jig", L.instagram], ["jfb", L.facebook], ["jtt", L.tiktok], ["jxx", L.twitter]]) if (safe(u) !== "#") on("#" + id, e => { e.setAttribute("href", u); e.removeAttribute("hidden"); });
   for (const k of ["about", "download", "install", "privacy", "faq", "reviews"]) {
     let title = P["t_" + k], body = String(P["b_" + k] || "").trim();
     if (title) on('.nav [data-i="' + k + '"]', e => e.setInnerContent(String(title)));
@@ -328,8 +331,9 @@ async function home(request, env, ctx) {
     ? 1
     : apps.slice(0, 6).findIndex(a => a.img);
   if (apps.length) rw = rw.on("#grid", { element(e) {
-    e.setInnerContent(apps.map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard, i === lead && !!a.img)).join(""), { html: true });
+    e.setInnerContent(apps.slice(0, 15).map((a, i) => card(a, i, sd && sd.site && sd.site.btnCard, i === lead && !!a.img)).join(""), { html: true });
   }});
+  if (apps.length > 15) rw = rw.on("#semua", { element(e) { e.removeAttribute("hidden"); } });
   return finish(rw.transform(res));
 }
 
@@ -442,8 +446,8 @@ ${favLink(a)}
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
 <meta name="twitter:card" content="${a.img ? "summary" : "summary_large_image"}"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${esc(image)}">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap">
+
+
 <style>${PAGE_CSS}</style>
 <script type="application/ld+json">${json(ld)}</script>
 </head><body>
