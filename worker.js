@@ -205,10 +205,8 @@ const iconHtml = (a, opts = {}) => {
   return `<img src="/icon/${esc(a.id)}${a.iv ? "?v=" + a.iv : ""}" alt="Ikon ${esc(a.name)}" width="72" height="72"${loading}${priority ? ' fetchpriority="high"' : ""} decoding="async">`;
 };
 const iconNow = a => iconHtml(a, { loading: "eager" });
-/* Favicon halaman aplikasi = ikon aplikasi itu sendiri; tanpa ikon gambar memakai ikon situs. */
-const favLink = a => a.img
-  ? `<link rel="icon" href="/icon/${esc(a.id)}${a.iv ? "?v=" + esc(a.iv) : ""}">`
-  : '<link rel="icon" href="/favicon.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=5">';
+/* Satu favicon resmi untuk seluruh halaman. Ikon aplikasi tidak dipakai sebagai favicon. */
+const SITE_ICONS = '<link rel="icon" href="/favicon.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=5"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3"><link rel="manifest" href="/manifest.json">';
 const iconUrl = a => a.img ? `${SITE}/icon/${a.id}${a.iv ? "?v=" + a.iv : ""}` : `${SITE}/og-image.jpg`;
 
 /* Gunakan ikon aplikasi asli tanpa crop, Canvas, atau pembentukan lingkaran tambahan. */
@@ -337,18 +335,26 @@ async function home(request, env, ctx) {
   return finish(rw.transform(res));
 }
 
-/* ---------- SEO otomatis per aplikasi ----------
-   Judul dan deskripsi dibuat dari data tiap aplikasi (nama, versi, ukuran, Android, kalimat pembuka deskripsi),
-   jadi setiap halaman berbeda. Kalau admin mengisi seoTitle / seoDesc, isian admin yang dipakai. */
-/* Judul dan deskripsi SEO seragam untuk semua aplikasi. Format yang sama ada di admin.html. */
+/* ---------- SEO per aplikasi ----------
+   seoTitle / seoDesc dari Admin diutamakan. Fallback hanya untuk field yang kosong. */
 const seoName = a => String(a.name || "").trim();
 const autoTitle = a => `${seoName(a)} – Platform Digital Modern dengan Akses Cepat & Aman`;
-const autoDesc = a => `${seoName(a)} adalah sebuah platform digital yang dirancang untuk memberikan pengalaman penggunaan yang sederhana, cepat, dan nyaman di berbagai perangkat.`;
+/* Templat lama yang dulu diisi otomatis oleh Admin (field readonly): dianggap kosong, bukan SEO khusus. */
+const oldAutoDesc = a => `${seoName(a)} adalah sebuah platform digital yang dirancang untuk memberikan pengalaman penggunaan yang sederhana, cepat, dan nyaman di berbagai perangkat.`;
+/* Fallback deskripsi: paragraf pembuka milik aplikasi itu sendiri, maksimal sekitar 160 karakter. */
+const autoDesc = a => {
+  let t = String(a.about || a.desc || "").split("\n").map(l => l.replace(EM, "").replace(/\s+/g, " ").trim())
+    .find(l => l.length >= 40 && !/^([*\-•]|#)/.test(l));
+  if (!t) return oldAutoDesc(a);
+  if (!t.toLowerCase().includes(seoName(a).toLowerCase())) t = `${seoName(a)}: ${t}`;
+  return t.length <= 160 ? t : t.slice(0, 158).replace(/\s+\S*$/, "").replace(/[,;:.]+$/, "") + "…";
+};
 
 function appSeo(a) {
   const url = `${SITE}/${a.slug}`;
-  const title = autoTitle(a);
-  const d = autoDesc(a);
+  const title = String(a.seoTitle || "").trim() || autoTitle(a);
+  const saved = String(a.seoDesc || "").trim();
+  const d = saved && saved !== oldAutoDesc(a) ? saved : autoDesc(a);
   const image = iconUrl(a);
   const ld = {
     "@context": "https://schema.org",
@@ -440,8 +446,7 @@ function standalonePage(apps, a, sd) {
 <link rel="canonical" href="${esc(url)}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#050505">
-${favLink(a)}
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3">
+${SITE_ICONS}
 <meta property="og:type" content="website"><meta property="og:site_name" content="${esc(HOME_TITLE)}"><meta property="og:locale" content="id_ID">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${esc(url)}">
 <meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc("Ikon " + a.name)}">${a.img ? "" : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
@@ -497,11 +502,11 @@ async function infoPage(path, request, env, ctx) {
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": HOME_TITLE, "item": SITE + "/" }, { "@type": "ListItem", "position": 2, "name": title, "item": url }] };
   const nav = Object.entries(INFO).map(([p, v]) => `<a href="/${p}">${esc(P["t_" + v[0]] || PAGE_NAMES[v[0]] || v[1])}</a>`).join("");
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow"><link rel="icon" href="/favicon.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=5"><meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.webp" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><meta name="description" content="${esc(d)}"><link rel="canonical" href="${url}"><meta name="robots" content="index,follow">${SITE_ICONS}<meta property="og:type" content="website"><meta property="og:site_name" content="${HOME_TITLE}"><meta property="og:locale" content="id_ID"><meta property="og:title" content="${esc(t)}"><meta property="og:description" content="${esc(d)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(t)}"><meta name="twitter:description" content="${esc(d)}"><meta name="twitter:image" content="${SITE}/og-image.jpg"><style>${PAGE_CSS}</style><script type="application/ld+json">${json(ld)}</script></head><body><header class="top"><a class="brand" href="/"><img src="/logo.webp" alt="Logo ${HOME_TITLE}" width="32" height="32">${esc(S.siteName || HOME_TITLE)}</a></header><main class="wrap"><a class="kb" href="/" onclick="if(history.length>1&&document.referrer.indexOf(location.origin+'/')===0){event.preventDefault();history.back()}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Kembali</a><h1>${esc(heading || title)}</h1><div class="about">${body}</div><p class="foot">${nav}</p></main></body></html>`);
 }
 
 function notFound(status = 404) {
-  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title></head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, status);
+  return htmlResp(`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Halaman tidak ditemukan – Agen Aplikasi</title>${SITE_ICONS}</head><body style="background:#050505;color:#f4f1e8;font-family:system-ui;padding:40px 16px;text-align:center"><h1>Halaman tidak ditemukan</h1><p><a href="/" style="color:#e6b422">Kembali ke Agen Aplikasi</a></p></body></html>`, status);
 }
 
 const redirect = to => new Response(null, { status: 301, headers: { "Location": to, "Cache-Control": "public, max-age=300" } });
