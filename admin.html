@@ -150,7 +150,7 @@ $("seoFile").onchange=async e=>{const file=e.target.files&&e.target.files[0];if(
 function start(){
  gate();
  unsubs.push(onSnapshot(doc(db,"settings","site"),s=>{if(!ready(s))return;const first=!siteLoaded;siteLoaded=true;gate();const raw=s.data()||{},x={...DEF,...raw},y={...HD,...raw};
-  if(first||!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;$("metad").value="Temukan APK baru rilis di Agen Aplikasi. Jelajahi APK hijau, APK resmi, dan game premium digital beserta informasi, ulasan, serta pembaruan terbaru dengan peninjauan yang dilakukan secara berkala.";if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
+  if(first||!dirty.sm){$("sn").value=x.siteName;$("st").value=/^Kumpulan\b/i.test(String(x.tagline).trim())?DEF.tagline:x.tagline;$("fi").value=x.footerIntro;$("fd").value=x.disclaimer;$("fc").value=x.copyright;$("metad").value="Temukan aplikasi dan game terbaru. Jelajahi koleksi APK, informasi aplikasi, ulasan pengguna, serta panduan unduhan dan instalasi.";if(x.logo){logoData=x.logo;$("lp").src=x.logo;$("lp").style.display="block";}else{$("lp").removeAttribute("src");$("lp").style.display="none";}}
   if(first||!dirty.hm){HF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});$("h_stars").value=String(y.stars);}
   if(first||!dirty.lm)LT.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
   if(first||!dirty.cm)CF.forEach(([k,i])=>{$(i).value=y[k]==null?"":y[k];});
