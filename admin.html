@@ -93,7 +93,7 @@ const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let editId=null,items=[],started=false,slugTouched=false;
 /* Slug: aturan sama persis dengan worker.js (slugify + RESERVED) */
-const RES=new Set(["tentang","panduan-unduh","panduan-instal","faq","kebijakan-privasi","semua-aplikasi","admin","api","app","icon","kategori","sitemap","sitemap-pages","sitemap-apps","sitemap-categories","robots","video-promo","logo","favicon","apple-touch-icon","manifest","sw","worker","firebase-config","assets","index"]);
+const RES=new Set(["tentang","panduan-unduh","panduan-instal","faq","kebijakan-privasi","ulasan","semua-aplikasi","admin","api","app","icon","kategori","sitemap","sitemap-pages","sitemap-apps","sitemap-categories","robots","video-promo","logo","favicon","apple-touch-icon","manifest","sw","worker","firebase-config","assets","index"]);
 const slug=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/,"");
 /* Slug yang berlaku sekarang untuk tiap aplikasi (algoritma worker: slug tersimpan dulu, lalu dari nama; aplikasi nonaktif terakhir) */
 function effSlugs(list){const seen=new Set(RES),m=new Map();const sorted=list.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")||a.id.localeCompare(b.id));
