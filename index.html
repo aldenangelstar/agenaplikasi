@@ -113,6 +113,27 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 #kbtn{display:block;margin:0 auto 18px;border:0;cursor:pointer;font-family:inherit;font-weight:800}
 #kdlg{box-sizing:border-box;width:min(92vw,420px);margin:auto;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}#kdlg::backdrop{background:rgba(0,0,0,.7)}#kdlg form{text-align:right;margin:0 0 10px}#kdlg .join:has(a:not([hidden]))+.kosong{display:none}
 .nilai{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.nilai .stars{margin:0}.nilai b{font-size:1.1rem;color:var(--accent)}.nilai b[hidden]{display:none}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:480px;margin:0 auto 18px}
+.duo .btn{box-sizing:border-box;min-width:0;min-height:48px;margin:0;padding:10px 8px;font-weight:800;line-height:1.25;cursor:pointer;font-family:inherit}
+.duo #kbtn{margin:0;border:1px solid var(--accent);background:#111;color:#f0c24b}
+@media(max-width:360px){.duo{gap:8px}.duo .btn{font-size:.78rem}}
+#bdlg{box-sizing:border-box;width:min(calc(100vw - 28px),380px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow-y:auto;overscroll-behavior:contain;background:#17171a;color:#fff;border:1px solid #8a7440;border-radius:20px;text-align:center}
+#bdlg::backdrop{background:rgba(0,0,0,.78)}
+#bdlg .in{padding:14px 18px 18px}
+#bdlg .top{display:flex;align-items:center;justify-content:space-between;color:#e8d29a;font-weight:800;font-size:.8rem;letter-spacing:.14em}
+#bdlg .x{width:40px;height:40px;border:0;background:none;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
+#bdlg h2{margin:10px 0 6px;font-size:1.35rem;font-weight:900;line-height:1.25}
+#bdlg .rp{display:block;font-size:clamp(2.8rem,15vw,3.6rem);font-weight:900;line-height:1.1;color:#f1dca0;font-variant-numeric:tabular-nums}
+#bdlg .sub2{margin:4px 0 0;font-size:.78rem;font-weight:700;letter-spacing:.06em}
+#bdlg hr{border:0;border-top:1px solid #5c4e2c;margin:16px 0}
+#bdlg h3{margin:0 0 10px;font-size:.85rem;color:#e8d29a;text-align:left}
+#bdlg ol{list-style:none;margin:0 0 18px;padding:0;text-align:left;font-size:.9rem}
+#bdlg li{display:flex;align-items:center;gap:12px;margin-top:10px}
+#bdlg li svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:#e8d29a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bsalin{box-sizing:border-box;width:100%;min-height:50px;font-weight:900;cursor:pointer}
+#bmsg{margin:8px 0 0;min-height:1.4em;font-size:.82rem;color:#e8d29a;user-select:text;-webkit-user-select:text}
+#bdlg .note{margin:6px 0 12px;font-size:.72rem;color:#b9b9b3}
+#bdlg .sk{margin:0;font-size:.75rem;font-weight:800;color:#e8d29a}
 </style>
 <link rel="preload" as="image" href="/promo-v1.webp" fetchpriority="high">
 <link rel="manifest" href="/manifest.json">
@@ -133,7 +154,10 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
     </div>
   </header>
   <img class="foto" src="/promo-v1.webp" width="1024" height="1024" alt="Agen Aplikasi - APK terbaru, APK hijau, dan APK game premium" fetchpriority="high" decoding="async">
-  <button type="button" class="btn" id="kbtn" data-k>KOMUNITAS PENGGUNA</button>
+  <div class="duo">
+    <button type="button" class="btn" id="bbtn" aria-haspopup="dialog">BONUS Rp50.000</button>
+    <button type="button" class="btn" id="kbtn" data-k>KOMUNITAS</button>
+  </div>
   <main>
 
 
@@ -186,6 +210,24 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 
   <footer><div class="fb"><div><h2 id="fh">Agen Aplikasi</h2><p id="fi">Agen Aplikasi menyediakan koleksi APK aplikasi dan game Android terbaru, lengkap dengan informasi, ulasan pengguna, serta panduan unduhan dan instalasi.</p></div></div><div class="disc"><strong>CATATAN</strong><p id="fd">Agen Aplikasi hanya menyajikan ulasan independen dari pengguna yang ada dalam komunitas, dilengkapi informasi APK secara lengkap, dan kemudahan akses unduhan sebagai referensi bagi pengunjung.</p></div><p class="cp" id="fc">© 2027 Agen Aplikasi. Hak cipta dilindungi.</p></footer>
 
+
+  <dialog id="bdlg" aria-labelledby="bjudul"><div class="in">
+    <div class="top"><span>AGEN APLIKASI</span><button type="button" class="x" id="btutup" aria-label="Tutup">&times;</button></div>
+    <h2 id="bjudul">UNDANG TEMAN<br>DAPATKAN BONUS!</h2>
+    <strong class="rp">Rp50.000</strong>
+    <p class="sub2">UNTUK SETIAP MEMBER VALID</p>
+    <hr>
+    <h3>CARA MENDAPATKAN BONUS</h3>
+    <ol>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Posting dan bagikan link.</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/></svg>Ajak teman bergabung ke komunitas.</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Terima bonus dan penarikan instan.</li>
+    </ol>
+    <button type="button" class="btn" id="bsalin">SALIN LINK DAN SHARE</button>
+    <p id="bmsg" role="status" aria-live="polite"></p>
+    <p class="note">Pelacakan referral dan penarikan otomatis di website ini belum aktif.</p>
+    <p class="sk">SYARAT &amp; KETENTUAN BERLAKU</p>
+  </div></dialog>
 
   <dialog id="kdlg" class="box" aria-label="Komunitas Pengguna"><form method="dialog"><button class="chip">Tutup</button></form><div class="join"><a class="btn" id="jtg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jtgt">Grup Telegram</span></a><a class="btn" id="jc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jct">Saluran Telegram</span></a><a class="btn alt" id="jwc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jwct">Saluran WhatsApp</span></a><a class="btn alt" id="jg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jgt">Grup WhatsApp</span></a><a class="btn alt" id="jyt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FF0000"/><path d="M9 7.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></a><a class="btn alt" id="jig" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C13584"/><rect x="6" y="6" width="12" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span>Instagram</span></a><a class="btn alt" id="jfb" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13 20v-7h2.5l.4-3H13V8.2c0-.9.3-1.5 1.600-1.500H16V4.100C15.7 4 14.800 4 13.8 4 11.600 4 10 5.3 10 7.800V10H7.500v3H10v7z" fill="#fff"/></svg><span>Facebook</span></a><a class="btn alt" id="jtt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M13 5v10a3 3 0 1 1-3-3M13 5c.5 2.500 2 4 4.5 4" fill="none" stroke="#fff" stroke-width="2"/></svg><span>TikTok</span></a><a class="btn alt" id="jxx" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2"/></svg><span>X</span></a></div><p class="kosong">Belum ada tautan komunitas.</p></dialog>
 </div>
@@ -349,6 +391,47 @@ async function refreshPublic(){
 setInterval(refreshPublic,120000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshPublic();});
 addEventListener("storage",e=>{if(e.key==="aa_public_refresh")refreshPublic();});
+})();
+</script>
+<script>
+/* Program referral. Tahap ini hanya membagikan URL utama.
+   Nanti: ganti getShareUrl() agar menambahkan kode unik pengguna (mis. ?ref=KODE) dari backend.
+   Pencatatan member, validasi, saldo, dan penarikan wajib diproses di server, bukan di browser. */
+(function(){
+var d=document,dlg=d.getElementById("bdlg"),btn=d.getElementById("bsalin"),msg=d.getElementById("bmsg"),y=0,timer;
+var SHARE={title:"Agen Aplikasi",text:"Undang teman bergabung bersama Agen Aplikasi dan dapatkan bonus referral Rp50.000 untuk setiap member valid."};
+function getShareUrl(){return "https://agenaplikasi.site"}
+d.getElementById("bbtn").addEventListener("click",function(){
+ y=window.scrollY;var b=d.body.style;b.position="fixed";b.top=-y+"px";b.left="0";b.right="0";
+ msg.textContent="";dlg.showModal();dlg.scrollTop=0;
+});
+dlg.addEventListener("close",function(){
+ var b=d.body.style;b.position=b.top=b.left=b.right="";window.scrollTo({top:y,behavior:"instant"});
+});
+d.getElementById("btutup").addEventListener("click",function(){dlg.close()});
+dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close()});
+function legacyCopy(t){
+ var a=d.createElement("textarea");a.value=t;a.readOnly=true;a.style.position="fixed";a.style.opacity="0";
+ dlg.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+ var ok=false;try{ok=d.execCommand("copy")}catch(e){}
+ a.remove();return ok;
+}
+function copy(t){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(function(){return true},function(){return legacyCopy(t)});
+ return Promise.resolve(legacyCopy(t));
+}
+btn.addEventListener("click",function(){
+ var url=getShareUrl();
+ copy(url).then(function(ok){
+  if(!ok){msg.textContent="Gagal menyalin. Salin manual: "+url;return}
+  msg.textContent="\u2713 Link berhasil disalin.";
+  btn.textContent="LINK DISALIN \u2713";clearTimeout(timer);
+  timer=setTimeout(function(){btn.textContent="SALIN LINK DAN SHARE"},2000);
+  var manual=function(){msg.textContent="\u2713 Link sudah disalin. Tempel dan bagikan secara manual."};
+  if(!navigator.share){manual();return}
+  navigator.share({title:SHARE.title,text:SHARE.text,url:url}).catch(function(e){if(e.name!=="AbortError")manual()});
+ });
+});
 })();
 </script>
 
