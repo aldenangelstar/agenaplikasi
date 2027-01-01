@@ -351,14 +351,27 @@ $("chips").addEventListener("click",e=>{const c=e.target.getAttribute("data-c");
 const sortA=a=>assign(a.sort((x,y)=>(x.name||"").localeCompare(y.name||"")||String(x.id).localeCompare(String(y.id))).filter(a=>a.active!==false)).sort((x,y)=>(y.created||0)-(x.created||0)||String(x.id).localeCompare(String(y.id)));
 /* Waktu server (header X-Now) menjadi acuan badge HOT, bukan jam perangkat. */
 setInterval(()=>document.querySelectorAll(".hot[data-h]").forEach(e=>{if(now()>=+e.dataset.h)e.remove()}),6e4);
-let appsSignature="",siteSignature="",appsRefreshPromise=null,siteRefreshPromise=null;
+/* Seed signature from the device cache so identical API data does not rebuild the grid. */
+let appsSignature=Array.isArray(ca)&&ca.length?JSON.stringify(APPS):"",siteSignature="",appsRefreshPromise=null,siteRefreshPromise=null;
 function refreshApps(){
  if(appsRefreshPromise)return appsRefreshPromise;
  appsRefreshPromise=fetch("/api/apps",{cache:"no-store",signal:TO(10000)}).then(r=>{const t=+r.headers.get("X-Now");if(t)skew=t-Date.now();return r.ok?r.json():null}).then(j=>{
   if(!Array.isArray(j))return false;
-  const signature=JSON.stringify(j);
+  const next=sortA(j);
+  const signature=JSON.stringify(next);
   loaded=true;
-  if(signature!==appsSignature){appsSignature=signature;APPS=sortA(j);LS.s("aa_apps2",APPS);chips();render();}
+  if(signature!==appsSignature){
+   appsSignature=signature;
+   APPS=next;
+   LS.s("aa_apps2",APPS);
+   chips();
+   /* Keep server-rendered cards when the first 15 IDs already match.
+      This avoids a needless DOM replacement on a cold device/cache. */
+   const currentIds=ssr?Array.from($("grid").querySelectorAll("[data-a]")).map(e=>e.getAttribute("data-a")):[];
+   const nextIds=next.slice(0,15).map(a=>String(a.id));
+   const sameSsr=ssr&&cat==="All"&&!$("q").value.trim()&&batas===15&&currentIds.length===nextIds.length&&currentIds.every((id,i)=>id===nextIds[i]);
+   if(!sameSsr)render();
+  }
   return true;
  }).catch(()=>false).finally(()=>{appsRefreshPromise=null;if(!loaded)document.querySelectorAll("#grid .sk").forEach(e=>e.remove());});
  return appsRefreshPromise;
