@@ -117,23 +117,21 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 .duo .btn{box-sizing:border-box;min-width:0;min-height:48px;margin:0;padding:10px 8px;font-weight:800;line-height:1.25;cursor:pointer;font-family:inherit}
 .duo #kbtn{margin:0;border:1px solid var(--accent);background:#111;color:#f0c24b}
 @media(max-width:360px){.duo{gap:8px}.duo .btn{font-size:.78rem}}
-#bdlg{box-sizing:border-box;width:min(calc(100vw - 28px),380px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow-y:auto;overscroll-behavior:contain;background:#17171a;color:#fff;border:1px solid #8a7440;border-radius:20px;text-align:center}
-#bdlg::backdrop{background:rgba(0,0,0,.78)}
-#bdlg .in{padding:14px 18px 18px}
-#bdlg .top{display:flex;align-items:center;justify-content:space-between;color:#e8d29a;font-weight:800;font-size:.8rem;letter-spacing:.14em}
-#bdlg .x{width:40px;height:40px;border:0;background:none;color:#fff;font-size:1.6rem;line-height:1;cursor:pointer}
+#bdlg{box-sizing:border-box;width:min(calc(100vw - 28px),380px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;text-align:center}
+#bdlg::backdrop{background:rgba(0,0,0,.7)}
+#bdlg .in{padding:14px 14px 18px}
+#bdlg .top{display:flex;align-items:center;justify-content:space-between;color:var(--accent);font-weight:800;font-size:.8rem;letter-spacing:.14em}
 #bdlg h2{margin:10px 0 6px;font-size:1.35rem;font-weight:900;line-height:1.25}
-#bdlg .rp{display:block;font-size:clamp(2.8rem,15vw,3.6rem);font-weight:900;line-height:1.1;color:#f1dca0;font-variant-numeric:tabular-nums}
+#bdlg .rp{display:block;font-size:clamp(2.8rem,15vw,3.6rem);font-weight:900;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums}
 #bdlg .sub2{margin:4px 0 0;font-size:.78rem;font-weight:700;letter-spacing:.06em}
-#bdlg hr{border:0;border-top:1px solid #5c4e2c;margin:16px 0}
-#bdlg h3{margin:0 0 10px;font-size:.85rem;color:#e8d29a;text-align:left}
+#bdlg hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+#bdlg h3{margin:0 0 10px;font-size:.85rem;color:var(--accent);text-align:left}
 #bdlg ol{list-style:none;margin:0 0 18px;padding:0;text-align:left;font-size:.9rem}
 #bdlg li{display:flex;align-items:center;gap:12px;margin-top:10px}
-#bdlg li svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:#e8d29a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#bdlg li svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #bsalin{box-sizing:border-box;width:100%;min-height:50px;font-weight:900;cursor:pointer}
-#bmsg{margin:8px 0 0;min-height:1.4em;font-size:.82rem;color:#e8d29a;user-select:text;-webkit-user-select:text}
-#bdlg .note{margin:6px 0 12px;font-size:.72rem;color:#b9b9b3}
-#bdlg .sk{margin:0;font-size:.75rem;font-weight:800;color:#e8d29a}
+#bmsg{margin:8px 0 0;min-height:1.4em;font-size:.9rem;font-weight:800;color:var(--accent);user-select:text;-webkit-user-select:text}
+#bdlg .sk{margin:0;font-size:.75rem;font-weight:800;color:var(--accent)}
 </style>
 <link rel="preload" as="image" href="/promo-v1.webp" fetchpriority="high">
 <link rel="manifest" href="/manifest.json">
@@ -212,7 +210,7 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 
 
   <dialog id="bdlg" aria-labelledby="bjudul"><div class="in">
-    <div class="top"><span>AGEN APLIKASI</span><button type="button" class="x" id="btutup" aria-label="Tutup">&times;</button></div>
+    <div class="top"><span>PROGRAM BONUS</span><button type="button" class="chip" id="btutup">Tutup</button></div>
     <h2 id="bjudul">UNDANG TEMAN<br>DAPATKAN BONUS!</h2>
     <strong class="rp">Rp50.000</strong>
     <p class="sub2">UNTUK SETIAP MEMBER VALID</p>
@@ -225,7 +223,6 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
     </ol>
     <button type="button" class="btn" id="bsalin">SALIN LINK DAN SHARE</button>
     <p id="bmsg" role="status" aria-live="polite"></p>
-    <p class="note">Pelacakan referral dan penarikan otomatis di website ini belum aktif.</p>
     <p class="sk">SYARAT &amp; KETENTUAN BERLAKU</p>
   </div></dialog>
 
@@ -424,10 +421,10 @@ btn.addEventListener("click",function(){
  var url=getShareUrl();
  copy(url).then(function(ok){
   if(!ok){msg.textContent="Gagal menyalin. Salin manual: "+url;return}
-  msg.textContent="\u2713 Link berhasil disalin.";
-  btn.textContent="LINK DISALIN \u2713";clearTimeout(timer);
+  msg.textContent="Link berhasil disalin.";
+  btn.textContent="LINK DISALIN";clearTimeout(timer);
   timer=setTimeout(function(){btn.textContent="SALIN LINK DAN SHARE"},2000);
-  var manual=function(){msg.textContent="\u2713 Link sudah disalin. Tempel dan bagikan secara manual."};
+  var manual=function(){msg.textContent="Link sudah disalin. Tempel dan bagikan secara manual."};
   if(!navigator.share){manual();return}
   navigator.share({title:SHARE.title,text:SHARE.text,url:url}).catch(function(e){if(e.name!=="AbortError")manual()});
  });
