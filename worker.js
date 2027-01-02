@@ -753,6 +753,9 @@ const SECURITY = {
 export default {
   async fetch(request, env, ctx) {
     KV = env.KV || null;
+    /* Alamat *.workers.dev dialihkan ke domain utama agar link lama tetap jalan. */
+    const u = new URL(request.url);
+    if (u.hostname.endsWith(".workers.dev")) return Response.redirect(SITE + u.pathname + u.search, 301);
     const r = await handler.fetch(request, env, ctx);
     const res = new Response(r.body, r);
     for (const [k, v] of Object.entries(SECURITY)) res.headers.set(k, v);
