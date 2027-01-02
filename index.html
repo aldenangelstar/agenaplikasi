@@ -134,6 +134,38 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
 #bdlg .sk{margin:0;font-size:.75rem;font-weight:800;color:var(--accent)}
 #bdlg .top .chip,#kdlg .top .chip{width:38px;height:38px;padding:0;font-size:1.5rem;line-height:1;letter-spacing:0}
 #kdlg .top{color:var(--accent)}
+/* Pop-up Bonus & Komunitas: Luxury Black & Gold */
+#bdlg,#kdlg{box-sizing:border-box;width:calc(100% - 32px);max-width:400px;margin:auto;background:#151515;color:#F2F2F2;border:1px solid #3A3322;border-radius:24px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+#bdlg{max-height:min(82dvh,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));padding:0}
+#kdlg{padding:0 20px 20px}
+#bdlg::backdrop,#kdlg::backdrop{background:rgba(0,0,0,.6)}
+#bdlg[open],#kdlg[open]{animation:popin .2s ease-out}
+@keyframes popin{from{opacity:0;transform:scale(.97)}}
+@media(prefers-reduced-motion:reduce){#bdlg[open],#kdlg[open]{animation:none}}
+#bdlg .in{padding:0 20px 20px}
+#bdlg .top,#kdlg .top{position:sticky;top:0;z-index:1;background:#151515;color:#D6B34F;padding:14px 0 10px}
+#kdlg form{margin:0 0 14px;border-bottom:1px solid #3A3322}
+#bdlg .top .chip,#kdlg .top .chip{background:#292929;border:1px solid #3A3322;color:#F2F2F2;border-radius:50%;cursor:pointer}
+#bdlg h2{margin:6px 0;font-size:1.2rem;color:#F2F2F2}
+#bdlg .rp{color:#D6B34F}
+#bdlg .sub2,#bdlg .sk{color:#BDBDBD}
+#bdlg hr{border-color:#3A3322;margin:14px 0}
+#bdlg h3{color:#C9A646;letter-spacing:.04em}
+#bdlg ol{margin-bottom:16px}
+#bdlg li svg{stroke:#C9A646}
+#bsalin,#bklaim{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border:1px solid #C9A646;border-radius:14px;font:inherit;font-weight:900;font-size:.88rem;text-decoration:none;cursor:pointer}
+#bsalin{background:#C9A646;color:#151515}
+#bklaim{background:transparent;color:#D6B34F;margin-top:10px}
+#bklaim[hidden]{display:none}
+#bklaim svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#bmsg{color:#D6B34F;overflow-wrap:anywhere}
+#bdlg .sk{margin-top:6px}
+#kdlg .join{display:flex;flex-direction:column;gap:11px}
+#kdlg .join .btn{display:flex;justify-content:flex-start;gap:14px;min-height:52px;padding:10px 16px;border-radius:14px;text-align:left;background:#C9A646;border:1px solid #C9A646;color:#151515}
+#kdlg .join .btn.alt{background:#292929;color:#D6B34F}
+#kdlg .join .btn[hidden]{display:none}
+#kdlg .join .btn svg{width:26px;height:26px;flex:0 0 26px}
+#bdlg :focus-visible,#kdlg :focus-visible{outline:2px solid #F2F2F2;outline-offset:2px}
 </style>
 <link rel="preload" as="image" href="/promo-v1.webp" fetchpriority="high">
 <link rel="manifest" href="/manifest.json">
@@ -223,12 +255,13 @@ header{padding-right:58px!important}#hm{position:absolute;top:12px;right:12px;z-
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M19 8v6M16 11h6"/></svg>Ajak teman bergabung ke komunitas.</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>Terima bonus dan penarikan instan.</li>
     </ol>
-    <button type="button" class="btn" id="bsalin">SALIN LINK DAN SHARE</button>
+    <button type="button" class="btn" id="bsalin">SALIN LINK DAN BAGIKAN</button>
+    <a id="bklaim" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 6 7 4.5S10 2 12 7c2-5 5-4 5-2.500S15 7 12 7"/></svg>KLAIM SEKARANG</a>
     <p id="bmsg" role="status" aria-live="polite"></p>
     <p class="sk">SYARAT &amp; KETENTUAN BERLAKU</p>
   </div></dialog>
 
-  <dialog id="kdlg" class="box" aria-label="Komunitas Pengguna"><form method="dialog" class="top"><span>KOMUNITAS RESMI</span><button class="chip" aria-label="Tutup">&times;</button></form><div class="join"><a class="btn" id="jtg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jtgt">Grup Telegram</span></a><a class="btn" id="jc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jct">Saluran Telegram</span></a><a class="btn alt" id="jwc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jwct">Saluran WhatsApp</span></a><a class="btn alt" id="jg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jgt">Grup WhatsApp</span></a><a class="btn alt" id="jyt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FF0000"/><path d="M9 7.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></a><a class="btn alt" id="jig" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C13584"/><rect x="6" y="6" width="12" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span>Instagram</span></a><a class="btn alt" id="jfb" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13 20v-7h2.5l.4-3H13V8.2c0-.9.3-1.5 1.600-1.500H16V4.100C15.7 4 14.800 4 13.8 4 11.600 4 10 5.3 10 7.800V10H7.500v3H10v7z" fill="#fff"/></svg><span>Facebook</span></a><a class="btn alt" id="jtt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M13 5v10a3 3 0 1 1-3-3M13 5c.5 2.500 2 4 4.5 4" fill="none" stroke="#fff" stroke-width="2"/></svg><span>TikTok</span></a><a class="btn alt" id="jxx" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2"/></svg><span>X</span></a></div><p class="kosong">Belum ada tautan komunitas.</p></dialog>
+  <dialog id="kdlg" class="box" aria-label="Komunitas Pengguna"><form method="dialog" class="top"><span>KOMUNITAS RESMI</span><button class="chip" aria-label="Tutup">&times;</button></form><div class="join"><a class="btn" id="jtg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jtgt">Komunitas Telegram</span></a><a class="btn" id="jc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><g transform="translate(4.8 4.9) scale(.6)"><path d="M22 2 2 9l9 4 4 9z" fill="#fff"/><path d="M22 2 11 13" fill="none" stroke="#229ED9" stroke-width="1.6" stroke-linecap="round"/></g></svg><span id="jct">Saluran Telegram</span></a><a class="btn alt" id="jwc" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jwct">Saluran WhatsApp</span></a><a class="btn alt" id="jg" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#25D366"/><path transform="translate(4.8 4.8) scale(.6)" d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path transform="translate(7.8 7.8) scale(.35)" fill="#fff" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span id="jgt">Grup WhatsApp</span></a><a class="btn alt" id="jyt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FF0000"/><path d="M9 7.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></a><a class="btn alt" id="jig" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#C13584"/><rect x="6" y="6" width="12" height="12" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="#fff" stroke-width="1.8"/></svg><span>Instagram</span></a><a class="btn alt" id="jfb" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877F2"/><path d="M13 20v-7h2.5l.4-3H13V8.2c0-.9.3-1.5 1.600-1.500H16V4.100C15.7 4 14.800 4 13.8 4 11.600 4 10 5.3 10 7.800V10H7.500v3H10v7z" fill="#fff"/></svg><span>Facebook</span></a><a class="btn alt" id="jtt" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M13 5v10a3 3 0 1 1-3-3M13 5c.5 2.500 2 4 4.5 4" fill="none" stroke="#fff" stroke-width="2"/></svg><span>TikTok</span></a><a class="btn alt" id="jxx" href="#" target="_blank" rel="noopener noreferrer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#111"/><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2"/></svg><span>X</span></a></div><p class="kosong">Belum ada tautan komunitas.</p></dialog>
 </div>
 
 <nav class="bn" aria-label="Navigasi utama">
@@ -330,7 +363,9 @@ function applySite(x){applyCard(x);if(x.secReviews==="Ulasan")x={...x,secReviews
  if("statNum" in x){t("snum",x.statNum);t("slbl",x.statLabel);$("snum").parentNode.hidden=!x.statNum}
  if(x.stars!==undefined&&x.stars!=="")stars(Number(x.stars));
  if(x.logo&&x.logo.startsWith("data:image/")){$("lg").src=x.logo;}}
-function applyLinks(x){[["jtg",x.tgGroup],["jc",x.community],["jwc",x.waChannel],["jg",x.group],["jyt",x.youtube],["jig",x.instagram],["jfb",x.facebook],["jtt",x.tiktok],["jxx",x.twitter]].forEach(([i,u])=>{const a=$(i);const ok=/^https?:\/\//i.test(u||"");a.hidden=!ok;if(ok)a.href=u;});}
+function applyLinks(x){[["jtg",x.tgGroup],["jc",x.community],["jwc",x.waChannel],["jg",x.group],["jyt",x.youtube],["jig",x.instagram],["jfb",x.facebook],["jtt",x.tiktok],["jxx",x.twitter]].forEach(([i,u])=>{const a=$(i);const ok=/^https?:\/\//i.test(u||"");a.hidden=!ok;if(ok)a.href=u;});
+let c="";try{const u=new URL(x.claimUrl);if(x.claimOn===true&&u.protocol==="https:"&&!u.username&&!u.password)c=u.href}catch(e){}
+const k=$("bklaim");k.hidden=!c;if(c)k.href=c;else k.removeAttribute("href");}
 const fmt=(tx,faq)=>{const L=esc(tx||"").split("\n");let h="",ul=false,p=[],open=false;
  const lk=s=>s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
  const fp=()=>{if(p.length){h+="<p>"+lk(p.join(" "))+"</p>";p=[]}},fu=()=>{if(ul){h+="</ul>";ul=false}};
@@ -438,7 +473,7 @@ btn.addEventListener("click",function(){
   if(!ok){msg.textContent="Gagal menyalin. Salin manual: "+url;return}
   msg.textContent="Link berhasil disalin.";
   btn.textContent="LINK DISALIN";clearTimeout(timer);
-  timer=setTimeout(function(){btn.textContent="SALIN LINK DAN SHARE"},2000);
+  timer=setTimeout(function(){btn.textContent="SALIN LINK DAN BAGIKAN"},2000);
   var manual=function(){msg.textContent="Link sudah disalin. Tempel dan bagikan secara manual."};
   if(!navigator.share){manual();return}
   navigator.share({title:SHARE.title,text:SHARE.text,url:url}).catch(function(e){if(e.name!=="AbortError")manual()});
