@@ -5,12 +5,8 @@ const API = `${FS}/apps`;
 const FIELDS = ["terbaru", "name", "cat", "desc", "about", "version", "size", "minOs", "updated", "url", "icon", "slug", "active", "seoTitle", "seoDesc", "legacySlugs"];
 // Semua aplikasi aktif dirender pada halaman utama; tanpa infinite scroll atau paginasi.
 const HOME_TITLE = "Agen Aplikasi";
-const APPS_KEY = "https://cache.local/apps-v5";
-const SITE_KEY = "https://cache.local/site-v2";
-const SLUG_HISTORY_KEY = "https://cache.local/slug-history-v1";
 /* Daftar aplikasi dibaca dari Firestore paling sering sekali per APPS_TTL detik per lokasi server (menghemat kuota baca). */
 /* Perubahan daftar aplikasi dan pengaturan langsung terlihat lewat nomor versi (cachePurgedAt), jadi TTL bisa lebih panjang. */
-const FAIL_KEY = "https://cache.local/apps-fail";
 const APPS_TTL = 3600; /* 1 jam; perubahan Admin tetap terdeteksi lewat cachePurgedAt */
 const SITE_TTL = 600; /* perubahan dari admin tampil paling lama sekitar 10 menit; menghemat kuota baca Firestore */
 
@@ -29,16 +25,56 @@ const JSON_H = { "Content-Type": "application/json; charset=utf-8" };
 
 const GP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><path d="M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.42 2 14.46 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.41-1.41A2 2 0 0 1 9.83 16h4.34a2 2 0 0 1 1.41.59L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.55-.6-6.58-.69-7.26A4 4 0 0 0 17.32 5z"/></svg>';
 
-/* Firestore adalah sumber utama. Cache hanya akselerator dan tidak boleh memblokir pembacaan data. */
-const cacheVersion = async ctx => {
-  try {
-    const sd = await getSiteCached(ctx);
-    return String((sd && sd.site && sd.site.cachePurgedAt) || 0);
-  } catch (e) {
-    console.error("[apps] cacheVersion gagal:", e && e.stack || e);
-    return null;
+/* Urutan baca: cache lokal -> KV -> Firestore (hanya bila KV masih kosong).
+   KV diisi ulang saat admin menyimpan (/api/purge). */
+let KV = null; /* binding dari wrangler.jsonc */
+const LOCAL_TTL = 120; /* cache lokal di depan KV, menghemat kuota baca KV */
+const STALE_MS = 24 * 3600 * 1000; /* cadangan: segarkan sekali sehari bila admin tidak menyimpan apa pun */
+const localKey = name => "https://cache.local/kv-v1/" + name;
+
+const kvPut = async (name, data) => {
+  const body = JSON.stringify({ t: Date.now(), d: data });
+  try { await KV.put(name, body); }
+  catch (e) { /* KV membatasi 1 tulis per detik untuk kunci yang sama */
+    await new Promise(r => setTimeout(r, 1100));
+    await KV.put(name, body);
   }
 };
+
+async function stored(ctx, name, load, noKvTtl) {
+  const cache = caches.default;
+  const ck = localKey(name), fail = ck + "-fail", ttl = KV ? LOCAL_TTL : noKvTtl;
+  const hit = await readCacheJson(cache, ck);
+  if (hit !== null) return hit;
+
+  let box = null;
+  if (KV) try { box = await KV.get(name, "json"); }
+  catch (e) { console.error("[kv] baca gagal:", name, e && e.message || e); }
+
+  if (box) {
+    writeCache(ctx, cache, ck, box.d, ttl);
+    if (Date.now() - box.t > STALE_MS && !(await readCacheJson(cache, fail))) {
+      writeCache(ctx, cache, fail, 1, 600);
+      ctx.waitUntil(load().then(d => kvPut(name, d))
+        .catch(e => console.error("[kv] penyegaran gagal, salinan lama tetap dipakai:", name, e && e.message || e)));
+    }
+    return box.d;
+  }
+
+  /* jeda 15 detik setelah gagal, agar Firestore tidak dicoba ulang di setiap request */
+  if (await readCacheJson(cache, fail)) throw new Error("Firestore jeda setelah gagal");
+  try {
+    const data = await load();
+    writeCache(ctx, cache, ck, data, ttl);
+    if (KV) ctx.waitUntil(kvPut(name, data).catch(e => console.error("[kv] tulis gagal:", name, e && e.message || e)));
+    return data;
+  } catch (e) {
+    writeCache(ctx, cache, fail, 1, 15);
+    console.error("[kv] Firestore gagal dimuat:", name, e && e.message || e);
+    throw e;
+  }
+}
+
 async function readCacheJson(cache, key) {
   try {
     const hit = await cache.match(new Request(key));
@@ -64,34 +100,9 @@ function writeCache(ctx, cache, key, value, maxAge) {
   try { ctx.waitUntil(task); } catch (e) { /* cache bukan syarat keberhasilan respons */ }
 }
 
-async function getApps(ctx) {
-  const cache = caches.default;
-  const ver = await cacheVersion(ctx);
-  const key = APPS_KEY + "/" + ver;
+const getApps = ctx => stored(ctx, "apps", loadApps, APPS_TTL);
 
-  /* Jika versi Firestore tidak bisa dibaca, lewati cache: versi "0" lama
-     tidak boleh dipakai sebagai alasan untuk menyajikan data usang. */
-  if (ver !== null) {
-    const hit = await readCacheJson(cache, key);
-    if (Array.isArray(hit)) return hit;
-  }
-
-  try {
-    /* jeda 15 detik setelah gagal, agar Firestore tidak dicoba ulang di setiap request */
-    if (await readCacheJson(cache, FAIL_KEY)) throw new Error("Firestore jeda setelah gagal");
-    return await loadApps(ctx, ver);
-  } catch (e) {
-    if (!/jeda/.test(e && e.message)) writeCache(ctx, cache, FAIL_KEY, 1, 15);
-    /* Jangan tampilkan backup berumur hingga 7 hari sebagai data terkini:
-       aplikasi yang baru dinonaktifkan/dihapus bisa muncul kembali. */
-    console.error("[apps] Firestore gagal dimuat; data lama tidak akan diterbitkan:", e && e.stack || e);
-    throw e;
-  }
-}
-
-async function loadApps(ctx, ver) {
-  const cache = caches.default;
-
+async function loadApps() {
   const listDocs = async fields => {
     let docs = [], token = "";
     do {
@@ -190,7 +201,6 @@ async function loadApps(ctx, ver) {
   /* Slug dibagikan dalam urutan nama (URL lama tetap), baru katalog diurutkan terbaru dulu. */
   apps.sort((x, y) => y.created - x.created || x.id.localeCompare(y.id));
 
-  if (ver !== null) writeCache(ctx, cache, APPS_KEY + "/" + ver, apps, APPS_TTL);
   console.log("[apps] Firestore berhasil dimuat:", apps.length, "aplikasi; slug admin terbaca:", apps.filter(a => a.slug).length);
   return apps;
 }
@@ -555,18 +565,11 @@ async function getDocument(path) {
   if (!r.ok) throw new Error("firestore read " + r.status);
   return fromFields((await r.json()).fields || {});
 }
-async function getRetiredSlugs(ctx) {
-  const cache = caches.default;
-  const key = new Request(SLUG_HISTORY_KEY);
-  const hit = await cache.match(key);
-  if (hit) return new Set((await hit.json()).goneSlugs || []);
+async function loadGone() {
   const data = await getDocument("settings/slugHistory");
-  const goneSlugs = Array.isArray(data && data.goneSlugs) ? data.goneSlugs.map(x => slugify(x)) : [];
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify({ goneSlugs }), {
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" }
-  })).catch(e => console.error("[slug] cache gagal:", e && e.message || e)));
-  return new Set(goneSlugs);
+  return Array.isArray(data && data.goneSlugs) ? data.goneSlugs.map(x => slugify(x)) : [];
 }
+const getRetiredSlugs = async ctx => new Set(await stored(ctx, "gone", loadGone, 60));
 async function retiredSlugResponse(ctx, requested) {
   const gone = await getRetiredSlugs(ctx);
   return gone.has(requested) ? notFound(410) : notFound(404);
@@ -584,18 +587,13 @@ function getSiteCached(ctx) {
   if (!siteMemo.has(ctx)) siteMemo.set(ctx, readSite(ctx));
   return siteMemo.get(ctx);
 }
-async function readSite(ctx) {
-  const cache = caches.default;
-  const key = new Request(SITE_KEY);
-  const hit = await cache.match(key);
-  if (hit) return hit.json();
+const readSite = ctx => stored(ctx, "site", getSiteData, SITE_TTL);
 
-  const data = await getSiteData();
-  const write = cache.put(key, new Response(JSON.stringify(data), {
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=" + SITE_TTL }
-  })).catch(e => console.error("[site] cache.put gagal:", e && e.message || e));
-  try { ctx.waitUntil(write); } catch (_) {}
-  return data;
+/* Salin data terbaru Firestore ke KV. Bila gagal, salinan lama tetap utuh. */
+async function syncKv() {
+  if (!KV) return;
+  const [site, apps, gone] = await Promise.all([getSiteData(), loadApps(), loadGone()]);
+  await Promise.all([kvPut("site", site), kvPut("apps", apps), kvPut("gone", gone)]);
 }
 
 /* Invalidasi cache: hanya untuk admin. Token login Firebase diteruskan ke Firestore REST; aturan Firestore
@@ -614,8 +612,13 @@ async function purge(request) {
     body: JSON.stringify({ fields: { cachePurgedAt: { integerValue: String(Date.now()) } } })
   });
   if (!r.ok) return new Response(JSON.stringify({ ok: false, error: "forbidden" }), { status: 403, headers: h });
-  await Promise.all([caches.default.delete(new Request(SITE_KEY)), caches.default.delete(new Request(SLUG_HISTORY_KEY))]);
-  return new Response(JSON.stringify({ ok: true, scope: "this-datacenter", maxStaleSeconds: SITE_TTL }), { headers: h });
+  try { await syncKv(); }
+  catch (e) {
+    console.error("[kv] sinkron gagal:", e && e.message || e);
+    return new Response(JSON.stringify({ ok: false, error: "sync" }), { status: 503, headers: h });
+  }
+  await Promise.all(["site", "apps", "gone"].map(n => caches.default.delete(new Request(localKey(n)))));
+  return new Response(JSON.stringify({ ok: true }), { headers: h });
 }
 
 async function iconResp(id, ctx, v) {
@@ -633,10 +636,15 @@ async function iconResp(id, ctx, v) {
   if (v !== a.iv) { v = ""; key = keyOf(v); }
   const hit = await cache.match(key);
   if (hit) return hit;
-  const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
-  const j = await r.json();
-  const m = String(j.fields?.icon?.stringValue || "").match(/^data:(image\/(?:png|jpeg|jpg|webp|gif|avif));base64,([A-Za-z0-9+/=]+)$/i);
+  const kvKey = KV && a.iv ? "icon:" + id + ":" + a.iv : "";
+  let data = kvKey ? await KV.get(kvKey).catch(() => null) : null;
+  const fromKv = !!data;
+  if (!data) {
+    const r = await fetch(`${API}/${id}?mask.fieldPaths=icon`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return new Response("Sementara tidak tersedia", { status: r.status === 404 ? 404 : 503, headers: { "Cache-Control": "no-store" } });
+    data = String((await r.json()).fields?.icon?.stringValue || "");
+  }
+  const m = data.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif|avif));base64,([A-Za-z0-9+/=]+)$/i);
   if (!m) return new Response("Not found", { status: 404 });
   /* Hanya kirim data yang benar-benar gambar (periksa tanda awal berkas). */
   let bin = "";
@@ -647,6 +655,7 @@ async function iconResp(id, ctx, v) {
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const res = new Response(bytes, { headers: { "Content-Type": m[1], "Cache-Control": v ? "public, max-age=31536000, immutable" : "public, max-age=300" } });
   ctx.waitUntil(cache.put(key, res.clone()));
+  if (kvKey && !fromKv) ctx.waitUntil(KV.put(kvKey, data).catch(e => console.error("[kv] ikon gagal disimpan:", e && e.message || e)));
   return res;
 }
 
@@ -742,6 +751,7 @@ const SECURITY = {
 };
 export default {
   async fetch(request, env, ctx) {
+    KV = env.KV || null;
     const r = await handler.fetch(request, env, ctx);
     const res = new Response(r.body, r);
     for (const [k, v] of Object.entries(SECURITY)) res.headers.set(k, v);
