@@ -5,6 +5,8 @@
   "compatibility_date": "2025-09-09",
   // Pertahankan variabel runtime yang dikelola melalui Dashboard Cloudflare.
   "keep_vars": true,
+  "workers_dev": true,
+  "preview_urls": false,
   "kv_namespaces": [
     { "binding": "KV", "id": "c335c44be410439194e1f2ea59b4a5bb" }
   ],
