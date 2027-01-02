@@ -429,15 +429,16 @@ function refreshSite(){
 refreshApps();
 refreshSite();
 /* Tab yang masih terbuka ikut menyegarkan data admin; Cache API Worker membatasi pembacaan Firestore. */
-let publicRefreshBusy=false;
-async function refreshPublic(){
- if(publicRefreshBusy||document.visibilityState!=="visible")return;
+let publicRefreshBusy=false,lastRefresh=Date.now();
+async function refreshPublic(force){
+ if(publicRefreshBusy||document.visibilityState!=="visible"||(force!==true&&Date.now()-lastRefresh<240000))return;
+ lastRefresh=Date.now();
  publicRefreshBusy=true;
  try{await Promise.all([refreshSite(),refreshApps()]);}finally{publicRefreshBusy=false;}
 }
-setInterval(refreshPublic,120000);
+setInterval(refreshPublic,300000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshPublic();});
-addEventListener("storage",e=>{if(e.key==="aa_public_refresh")refreshPublic();});
+addEventListener("storage",e=>{if(e.key==="aa_public_refresh")refreshPublic(true);});
 })();
 </script>
 <script>

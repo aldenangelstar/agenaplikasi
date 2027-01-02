@@ -87,7 +87,7 @@ input::placeholder,textarea::placeholder{text-transform:uppercase;font-weight:70
 </div></div>
 <script type="module">
 import {app} from "./firebase-config.js";
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence,sendEmailVerification} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,onSnapshot,doc,addDoc,setDoc,deleteDoc,getDocs,query,where,serverTimestamp,arrayUnion,writeBatch} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const auth=getAuth(app),db=getFirestore(app),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -124,10 +124,10 @@ const PAGE_DEFAULTS={"t_about":"Tentang Kami","t_download":"Panduan Unduh","t_in
 $("pg").innerHTML=KEYS.map(([k,n])=>'<h3>'+n+'</h3><small>Teks tombol</small><input id="t_'+k+'" placeholder="'+n+'"><small>Isi halaman</small><textarea id="b_'+k+'" rows="9"></textarea>').join("");
 const showTab=t=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.id===t));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.getAttribute("data-t")===t));scrollTo(0,0);};
 $("tabs").onclick=e=>{const t=e.target.getAttribute("data-t");if(!t)return;showTab(t);};
-$("go").onclick=()=>signInWithEmailAndPassword(auth,$("em").value,$("pw").value).catch(()=>$("err").textContent="Email atau kata sandi salah.");
+$("go").onclick=()=>setPersistence(auth,browserSessionPersistence).then(()=>signInWithEmailAndPassword(auth,$("em").value,$("pw").value)).catch(()=>$("err").textContent="Email atau kata sandi salah.");
 $("out").onclick=()=>signOut(auth);
 ["em","pw"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()}));
-onAuthStateChanged(auth,u=>{$("login").hidden=!!u;$("panel").hidden=!u;if(u&&!started){started=true;start();}if(!u&&started){unsubs.forEach(f=>f());unsubs=[];started=siteLoaded=linksLoaded=pagesLoaded=false;}});
+onAuthStateChanged(auth,u=>{if(u&&!u.emailVerified){sendEmailVerification(u).then(()=>$("err").textContent="Cek email Anda, klik tautan verifikasi, lalu masuk lagi.").catch(()=>$("err").textContent="Email belum terverifikasi. Coba lagi beberapa menit.").finally(()=>signOut(auth));return;}$("login").hidden=!!u;$("panel").hidden=!u;if(u&&!started){started=true;start();}if(!u&&started){unsubs.forEach(f=>f());unsubs=[];started=siteLoaded=linksLoaded=pagesLoaded=false;}});
 const icoHtml=a=>a.icon&&a.icon.startsWith("data:image/")?'<img src="'+esc(a.icon)+'" alt="">':esc((a.name||"?").trim().charAt(0).toUpperCase());
 const effOf=()=>effK===items?effC:(effC=effSlugs(effK=items));
 const gate=()=>{$("ss").disabled=$("sh").disabled=$("sc").disabled=!siteLoaded;$("sl").disabled=!(linksLoaded&&siteLoaded);$("sp").disabled=!pagesLoaded;};

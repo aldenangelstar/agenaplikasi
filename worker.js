@@ -650,7 +650,7 @@ async function iconResp(id, ctx, v) {
   return res;
 }
 
-export default {
+const handler = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
@@ -728,5 +728,27 @@ export default {
 
     const r = await env.ASSETS.fetch(request);
     return r;
+  }
+};
+
+/* Header keamanan untuk semua respons yang lewat Worker. */
+const SECURITY = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+};
+export default {
+  async fetch(request, env, ctx) {
+    const r = await handler.fetch(request, env, ctx);
+    const res = new Response(r.body, r);
+    for (const [k, v] of Object.entries(SECURITY)) res.headers.set(k, v);
+    if (/^\/admin(\.html)?\/?$/.test(new URL(request.url).pathname)) {
+      res.headers.set("Cache-Control", "no-store");
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
+    return res;
   }
 };
