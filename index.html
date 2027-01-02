@@ -426,8 +426,11 @@ function refreshSite(){
  }).catch(()=>false).finally(()=>{siteRefreshPromise=null;});
  return siteRefreshPromise;
 }
-refreshApps();
-refreshSite();
+/* Ambil data terbaru setelah halaman selesai dimuat (atau saat pengunjung mulai berinteraksi). */
+let dataStarted=false;
+function startData(){if(dataStarted)return;dataStarted=true;refreshApps();refreshSite();}
+if(document.readyState==="complete")setTimeout(startData,0);else addEventListener("load",()=>setTimeout(startData,0),{once:true});
+["pointerdown","keydown"].forEach(t=>addEventListener(t,startData,{once:true,passive:true}));
 /* Tab yang masih terbuka ikut menyegarkan data admin; Cache API Worker membatasi pembacaan Firestore. */
 let publicRefreshBusy=false,lastRefresh=Date.now();
 async function refreshPublic(force){
